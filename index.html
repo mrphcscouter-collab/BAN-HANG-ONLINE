@@ -2037,7 +2037,11 @@ function payDebt(id){
   const upd=()=>{const bad=n>D+1e-6;q('#dbw').textContent=n>0&&!bad?moneyWords(n):'';q('#dbl').textContent=money(Math.max(0,D-n));q('#dbe').textContent=bad?'Số tiền thu không được vượt quá số nợ ('+money(D)+').':'';q('#dbok').disabled=!(n>0)||bad};
   const setN=v=>{n=v;q('#dba').value=fm(n);upd()};
   const go2=()=>{
-    if(!(n>0)||n>D+1e-6)return;
+    /* lấy lại khách hàng mới nhất: đồng bộ có thể đã thay db khi hộp thoại đang mở */
+    const c=db.customers.find(x=>x.id===id);if(!c){close();return alert('Khách hàng không còn tồn tại.')}
+    const D=rd(c.debt||0);
+    if(n>D+1e-6){q('#dbe').textContent='Nợ đã thay đổi do đồng bộ, hiện còn '+money(D)+'. Hãy nhập lại số tiền.';return}
+    if(!(n>0))return;
     const T=timeIn(q('#dbt').value,t0);if(T.err){q('#dbe').textContent=T.err;return}
     const seq=db.seqPT||1,rec={no:'PT'+String(seq).padStart(4,'0'),time:T.t,cid:id,name:c.name,amt:n,method,note:q('#dbn').value.trim(),before:D,after:rd(D-n)};
     db.seqPT=seq+1;c.debt=Math.max(0,rd(c.debt-n));rec.alloc=allocDebt(id,n);db.pays.unshift(rec);db.pays.sort((a,b)=>b.time-a.time);db.pays=db.pays.slice(0,5000);
@@ -2095,7 +2099,7 @@ function supList(){
    <div class="im">Đã nhập: <b>${money(I.reduce((t,i)=>t+i.total,0))}</b> · ${I.length} phiếu</div>
    <div class="iac">${x.debt>0?`<button class="pri" data-paysup="${x.id}">Trả nợ</button>`:''}<button class="ghost" data-suphist="${x.id}">Lịch sử nhập</button><button class="ghost pmb" data-smenu="${x.id}" title="Thêm" aria-label="Thêm">⋯</button></div></div>`}).join('')||'<div class="empty" style="grid-column:1/-1">'+(supQ||supF?'Không tìm thấy nhà cung cấp phù hợp.':'Chưa có nhà cung cấp. Bấm "+ Thêm NCC" để theo dõi nhập hàng và công nợ.')+'</div>';
 }
-function sMenu(btn,id){popMenu(btn,'s'+id,`<button data-editsup="${id}">Sửa thông tin</button><button class="dg" data-delsup="${id}">Xóa nhà cung cấp</button>`)}
+function sMenu(btn,id){popMenu(btn,'s'+id,`<button data-editsup="${id}">Sửa thông tin</button><button data-recsup="${id}">Đối chiếu công nợ</button><button class="dg" data-delsup="${id}">Xóa nhà cung cấp</button>`)}
 function spMenu(btn,no){popMenu(btn,'sp'+no,`<button class="dg" data-spdel="${no}">Xóa phiếu trả nợ</button>`)}
 function supForm(id,cb){
   const e=id?db.suppliers.find(x=>x.id===id):null;if(id&&!e)return;
@@ -2147,6 +2151,12 @@ function paySup(id,editNo){
   const upd=()=>{if(!c)return;const bad=n>D+1e-6;q('#dbw').textContent=n>0&&!bad?moneyWords(n):'';q('#dbl').textContent=money(Math.max(0,D-n));q('#dbe').textContent=bad?'Số tiền trả không được vượt quá số nợ ('+money(D)+').':'';q('#dbok').disabled=!(n>0)||bad};
   const setN=v=>{n=v;q('#dba').value=fm(n);upd()};
   const go2=()=>{
+    /* lấy lại dữ liệu mới nhất: nếu đồng bộ thay db khi hộp thoại đang mở thì c, old, D cũ đã là bản không còn nằm trong db */
+    const c=db.suppliers.find(x=>x.id===sid),old=editNo?db.spays.find(z=>z.no===editNo):null;
+    if(editNo&&!old){close();return alert('Phiếu trả nợ này không còn tồn tại (có thể đã bị xóa từ máy khác).')}
+    const D=c?rd((c.debt||0)+(old?old.amt:0)):old.amt;
+    if(c&&!old&&!(c.debt>0)){close();return alert('Nhà cung cấp này hiện không còn nợ (dữ liệu vừa được cập nhật từ máy khác).')}
+    if(c&&n>D+1e-6){q('#dbe').textContent='Nợ đã thay đổi do đồng bộ, hiện còn '+money(D)+'. Hãy nhập lại số tiền.';return}
     const T=timeIn(q('#dbt').value,t0);if(T.err){q('#dbe').textContent=T.err;return}
     const note=q('#dbn').value.trim();
     if(!c){Object.assign(old,{time:T.t,note,edited:Date.now()});db.spays.sort((a,b)=>b.time-a.time);close();save();supView();return toast('Đã lưu phiếu '+old.no)}
@@ -2171,6 +2181,16 @@ function delSP(no){
   if(!confirm(`Xóa phiếu trả nợ ${no} (${money(x.amt)} trả ${x.name})?\n\n${c?'Số tiền này được cộng lại vào công nợ của nhà cung cấp.':'Nhà cung cấp đã bị xóa nên công nợ không thay đổi.'}`))return;
   if(c){c.debt=rd((c.debt||0)+x.amt);rebalDebt(db.imports.filter(i=>i.sid===c.id),c.debt)}
   db.spays=db.spays.filter(z=>z!==x);save();supView();toast('Đã xóa phiếu trả nợ '+no);
+}
+/* Đối chiếu công nợ NCC: nợ đúng = tổng nợ các phiếu nhập (không hủy) trừ tổng các phiếu trả nợ; hỏi xác nhận trước khi sửa */
+function recSup(id){
+  const x=db.suppliers.find(z=>z.id===id);if(!x)return;
+  const r2=v=>Math.round(v*100)/100,I=db.imports.filter(i=>i.sid===id&&!i.void),vd=db.imports.filter(i=>i.sid===id&&i.void).length,
+    D=r2(I.reduce((t,i)=>t+(i.debt||0),0)),P=r2(db.spays.filter(p=>p.sid===id).reduce((t,p)=>t+(p.amt||0),0)),E=Math.max(0,r2(D-P)),cur=r2(x.debt||0),sum=r2(I.reduce((t,i)=>t+debtRem(i),0));
+  const msg=`Đối chiếu công nợ: ${x.name}\n\nTổng nợ trên các phiếu nhập: ${money(D)}\nTổng đã trả (${db.spays.filter(p=>p.sid===id).length} phiếu trả nợ): ${money(P)}\n=> Nợ đúng theo sổ: ${money(E)}\n\nNợ đang hiển thị ở thẻ nhà cung cấp: ${money(cur)}\nTổng "còn nợ" trên từng phiếu nhập: ${money(sum)}${vd?`\n(Có ${vd} phiếu nhập đã hủy, không tính.)`:''}`;
+  if(Math.abs(E-cur)<0.5&&Math.abs(E-sum)<0.5)return alert(msg+'\n\nCác số đã khớp, không cần sửa.');
+  if(!confirm(msg+`\n\nĐặt công nợ nhà cung cấp thành ${money(E)} và chia lại số đã trả vào các phiếu nhập cũ nhất trước?\n\nChỉ bấm OK nếu các số trên khớp với sổ thực tế của bạn.`))return;
+  I.forEach(i=>{i.debtPaid=0});x.debt=E;rebalDebt(I,E);save();supView();toast('Đã đối chiếu công nợ '+x.name+': còn nợ '+money(E));
 }
 function delSup(id){
   const x=db.suppliers.find(s=>s.id===id),n=db.imports.filter(i=>i.sid===id).length;
@@ -2900,6 +2920,7 @@ document.addEventListener('click',e=>{
   else if(d.smenu)sMenu(b,d.smenu);
   else if('sf' in d){supF=d.sf;supView()}
   else if(d.delsup)delSup(d.delsup);
+  else if(d.recsup)recSup(d.recsup);
   else if(d.suphist){impF=d.suphist;go('imports')}
   else if(d.irm){imp.lines.splice(+d.irm,1);drawI()}
   else if('iclear' in d){imp={sid:'',note:'',lines:[]};impView()}
