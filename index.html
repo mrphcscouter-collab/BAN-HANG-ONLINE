@@ -523,6 +523,7 @@ select,input,button{font-family:inherit}
     <button data-tab="customers">Khách hàng</button>
     <button data-tab="returns">Trả hàng</button>
     <button data-tab="invoices">Hóa đơn</button>
+    <button data-tab="comm">Hoa hồng</button>
     <button data-tab="expenses">Chi phí</button>
     <button data-tab="report">Báo cáo</button>
     <button data-tab="settings">Cài đặt</button>
@@ -563,6 +564,36 @@ button.ks.on{background:var(--acl);border-color:var(--ac)}
 @media(max-width:700px){.stats{grid-template-columns:1fr 1fr}.stat{padding:10px}.stat b{font-size:18px}.kst .ks b{font-size:16px}}
 </style>
 <style id="pgprint"></style>
+<style id="cmcss">
+body[data-tab=comm] main::before{content:"Hoa hồng nhà thầu"}
+nav button[data-tab=comm]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 5 5 19'/%3E%3Ccircle cx='7' cy='7' r='2.4'/%3E%3Ccircle cx='17' cy='17' r='2.4'/%3E%3C/svg%3E")}
+.cmtop{display:flex;gap:8px;flex-wrap:wrap}.cmtop button{margin:0}
+.cmsum{display:flex;gap:12px;margin:12px 0}.cmsum>div{flex:1;background:var(--bg);border-radius:14px;padding:10px 14px}.cmsum small{display:block;color:var(--mute)}.cmsum b{font-size:19px}
+.cmt{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;vertical-align:middle}.cmt.ok{background:rgba(52,199,89,.16);color:#248a3d}.cmt.no{background:rgba(255,149,0,.16);color:#b25000}
+.cmct{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid var(--line)}.cmcb{display:flex;gap:6px;flex:none}.cmcb button{margin:0}
+.cmw{position:fixed;inset:0;z-index:110;background:var(--bg);display:flex;flex-direction:column}
+.cmwh{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;background:var(--card);border-bottom:.5px solid var(--line)}.cmwh>b{font-size:17px;flex:1;min-width:0}.cmwh button{margin:0;flex:none}
+.cmstep{display:flex;gap:4px}.cmstep i{font-style:normal;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--bg);color:var(--mute)}.cmstep i.on{background:var(--ac);color:#fff}
+.cmwb{flex:1;overflow:auto;padding:14px 16px 24px;width:100%;max-width:920px;margin:0 auto;box-sizing:border-box}
+.cmwf{display:flex;align-items:center;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:.5px solid var(--line)}.cmwf button{margin:0;flex:none}.cmft{flex:1;min-width:0}.cmft b{display:block;font-size:20px}.cmft small{display:block}
+.cmbox{background:var(--card);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.cmgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}.cmgrid label{margin:0}@media(max-width:700px){.cmgrid{grid-template-columns:1fr}}
+.cmselbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 6px}.cmselbar button{margin:0 0 0 6px;padding:6px 12px;min-height:34px}
+.cmlist{max-height:46vh;overflow:auto;border:.5px solid var(--line);border-radius:14px}
+.cmiv{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:.5px solid var(--line);cursor:pointer;margin:0}.cmiv:last-child{border-bottom:0}.cmiv.on{background:rgba(15,118,110,.08)}.cmiv.dis{opacity:.55;cursor:default}.cmiv input{flex:none;width:22px;height:22px;margin:0}.cmiw{flex:1;min-width:0;font-size:14px}.cmiw span{color:var(--mute)}.cmit{flex:none;text-align:right;font-size:14px}
+.cmall{border:1.5px dashed var(--line);background:transparent;box-shadow:none}
+.cmg{background:var(--card);border-radius:18px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.cmgh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.cmgh b{font-size:16px}.cmgh small{display:block;color:var(--mute);font-weight:400}.cmgs{color:var(--ac);font-size:17px;white-space:nowrap}
+.cmap{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--bg);border-radius:12px;padding:8px 10px;margin:6px 0}.cmap span{font-size:13px;color:var(--mute)}.cmai{width:96px!important;margin:0!important;text-align:right}.cmap button{margin:0;padding:6px 12px;min-height:34px}
+.cmr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 0;border-top:.5px solid var(--line)}
+.cmn b{display:block;font-size:15px}.cmn small{color:var(--mute)}
+.cmc{display:flex;align-items:center;gap:6px;justify-content:flex-end}.cmr1{width:96px!important;margin:0!important;text-align:right}
+.cmseg{display:inline-flex;background:var(--bg);border-radius:10px;padding:2px}.cmseg button{margin:0;border:0;background:transparent;padding:5px 9px;min-height:32px;border-radius:8px;font-weight:600;font-size:13px;color:var(--mute)}.cmseg button.on{background:var(--ac);color:#fff}
+.cma{text-align:right;grid-column:1}.cma b{font-size:15px}.cmr .cmx{grid-column:2;grid-row:2;justify-self:end}
+.cmx{margin:0;border:0;background:rgba(255,59,48,.1);color:#d70015;width:34px;height:34px;min-height:34px;border-radius:50%;padding:0;font-size:14px}
+.cmrm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:8px;border-top:.5px solid var(--line);font-size:13px;color:var(--mute)}.cmchip{margin:0;border:0;background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 11px;min-height:30px;font-size:13px}
+.cmmem{display:flex;align-items:center;gap:8px;margin:6px 2px 20px;font-size:14px}.cmmem input{width:20px;height:20px;margin:0}
+</style>
 <input type="file" id="file" accept=".json" hidden>
 <input type="file" id="fcsv" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 
@@ -604,7 +635,8 @@ function norm(){
     if(!db.products.length)db.products=seed();
   }
   db.products.forEach(p=>{p.cost=p.cost||0;p.cat=p.cat||'';p.unit=p.unit||'cái';p.brand=p.brand||'';p.spec=p.spec||'';p.box=p.box||0;p.wprice=p.wprice||0;p.min=p.min||0});
-  ['suppliers','imports','returns','expenses','staff','counts','spays'].forEach(k=>db[k]=db[k]||[]);
+  ['suppliers','imports','returns','expenses','staff','counts','spays','contractors','comms'].forEach(k=>db[k]=db[k]||[]);
+  {let mx=0;db.comms.forEach(x=>{const m=/^HH(\d+)$/.exec(x.no||'');if(m)mx=Math.max(mx,+m[1])});db.seqHH=Math.max(db.seqHH||1,mx+1);db.contractors.forEach(c=>{c.defs=c.defs||{}});db.comms.forEach(c=>{c.invs=c.invs||[];c.rows=c.rows||[]});db.comms.filter(c=>c.paid&&c.total>0&&!db.expenses.some(e=>e.id==='hh_'+c.no)).forEach(cmExp)}
   {let mx=0;db.spays.forEach(x=>{const m=/^TN(\d+)$/.exec(x.no||'');if(m)mx=Math.max(mx,+m[1])});db.seqTN=Math.max(db.seqTN||1,mx+1);
    db.spays.filter(x=>!x.id||!x.no).sort((a,b)=>a.time-b.time).forEach(x=>{if(!x.id)x.id='sp'+x.time+'_'+x.sid;if(!x.no)x.no='TN'+String(db.seqTN++).padStart(4,'0')});
    db.spays.sort((a,b)=>b.time-a.time)}
@@ -717,7 +749,7 @@ function go(t){
   tab=t;document.body.dataset.tab=t;$('#shopname').textContent=db.shop;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   const on=document.querySelector('nav .on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'});
-  ({sell,products,stock:stockView,customers:custView,invoices,report,imports:impView,suppliers:supView,returns:retView,expenses:expView,settings:setView})[t]();
+  ({sell,products,stock:stockView,customers:custView,invoices,report,imports:impView,suppliers:supView,returns:retView,expenses:expView,settings:setView,comm:commView})[t]();
 }
 
 /* ---------- Bán hàng (nhiều hóa đơn song song) ---------- */
@@ -2404,7 +2436,7 @@ function saveRet(){
 }
 
 /* ---------- Chi phí ---------- */
-const EXC=['Điện nước','Vận chuyển','Mặt bằng','Lương nhân viên','Marketing','Sửa chữa, bảo trì','Khác'];
+const EXC=['Điện nước','Vận chuyển','Mặt bằng','Lương nhân viên','Marketing','Hoa hồng nhà thầu','Sửa chữa, bảo trì','Khác'];
 function expView(){
   const m0=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime(),E=db.expenses,sum=a=>a.reduce((s,x)=>s+x.amt,0),M=E.filter(x=>x.time>=m0),by={};
   M.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amt);
@@ -2419,7 +2451,7 @@ function saveExp(){
   db.expenses.push({id:uid(),time:t,cat:$('#ec').value,amt,note:$('#en').value.trim()});
   db.expenses.sort((a,b)=>b.time-a.time);save();expView();toast('Đã lưu khoản chi');
 }
-function delExp(id){const x=db.expenses.find(e=>e.id===id);if(confirm(`Xóa khoản chi ${money(x.amt)} (${x.cat})?`)){db.expenses=db.expenses.filter(e=>e!==x);save();expView()}}
+function delExp(id){const x=db.expenses.find(e=>e.id===id);const cm=x.ref?db.comms.find(c=>c.no===x.ref):null;if(confirm(`Xóa khoản chi ${money(x.amt)} (${x.cat})?`+(cm?` Phiếu hoa hồng ${cm.no} sẽ quay về trạng thái Chưa chi.`:''))){if(cm)cm.paid=0;db.expenses=db.expenses.filter(e=>e!==x);save();expView()}}
 
 /* ---------- Cài đặt, nhân viên ---------- */
 const staffSel=o=>{const L=db.staff.filter(x=>!x.locked);return L.length?`<label>Nhân viên bán hàng<select id="stf"><option value="">Không chọn</option>${L.map(x=>`<option value="${x.id}" ${x.id===o.staff?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''};
@@ -2496,7 +2528,7 @@ function editImport(no){
 }
 function editRet(no){const x=db.returns.find(z=>z.no===no);if(!x)return;retNo=x.inv;retEdit=no;retTime=toLocal(x.time);retView();scrollTo(0,0)}
 /* ---------- Xóa toàn bộ dữ liệu ---------- */
-const blankDb=()=>({ver:5,shop:'Cửa hàng của tôi',seq:1,invoices:[],products:[],cats:[],attrs:[],customers:[],moves:[],suppliers:[],spays:[],imports:[],returns:[],expenses:[],staff:[],pays:[],counts:[],xfers:[]});
+const blankDb=()=>({ver:5,shop:'Cửa hàng của tôi',seq:1,invoices:[],products:[],cats:[],attrs:[],customers:[],moves:[],suppliers:[],spays:[],imports:[],returns:[],expenses:[],staff:[],pays:[],counts:[],xfers:[],contractors:[],comms:[],seqHH:1});
 function resetAll(){
   if(!confirm('CẢNH BÁO: thao tác này xóa TOÀN BỘ dữ liệu gồm sản phẩm, kho, khách hàng, hóa đơn, phiếu nhập, phiếu trả, chi phí, nhân viên và cài đặt cửa hàng. Nếu đã kết nối Google Drive, dữ liệu trên Drive cũng bị xóa và các máy khác sẽ nhận bản trống. Không thể hoàn tác.\n\nBạn có chắc chắn muốn tiếp tục?'))return;
   const w=prompt('Xác nhận lần 2. Gõ chính xác cụm từ XOA HET (viết hoa, có dấu cách) rồi bấm OK để xóa vĩnh viễn:');
@@ -2620,8 +2652,8 @@ async function gPullTo(id){
 const jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const idbPut=(k,v)=>new Promise((ok,no)=>{const tx=idb.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=ok;tx.onerror=()=>no(tx.error)});
 function normObj(o){const k=db;db=o;try{norm()}finally{db=k}return o}
-const GCOLS=[['products',x=>x.id],['customers',x=>x.id],['suppliers',x=>x.id],['whs',x=>x.id],['locs',x=>x.id],['attrs',x=>x.id],['staff',x=>x.id],['expenses',x=>x.id],['counts',x=>x.id],['moves',x=>x.id],['invoices',x=>x.no],['spays',x=>x.id],['imports',x=>x.no],['returns',x=>x.no],['xfers',x=>x.no],['pays',x=>x.time+'|'+x.cid+'|'+x.amt],['spays',x=>x.time+'|'+x.sid+'|'+x.amt]];
-const GSEQ=['seq','seqPN','seqTH','seqKK','seqCK','seqTN','seqPT'];
+const GCOLS=[['products',x=>x.id],['customers',x=>x.id],['suppliers',x=>x.id],['whs',x=>x.id],['locs',x=>x.id],['attrs',x=>x.id],['staff',x=>x.id],['expenses',x=>x.id],['counts',x=>x.id],['moves',x=>x.id],['invoices',x=>x.no],['spays',x=>x.id],['imports',x=>x.no],['returns',x=>x.no],['xfers',x=>x.no],['pays',x=>x.time+'|'+x.cid+'|'+x.amt],['spays',x=>x.time+'|'+x.sid+'|'+x.amt],['contractors',x=>x.id],['comms',x=>x.no]];
+const GSEQ=['seq','seqPN','seqTH','seqKK','seqCK','seqTN','seqPT','seqHH'];
 /* gộp 1 bản ghi: tồn kho và công nợ cộng dồn chênh lệch, các trường khác lấy bên có thay đổi (cùng sửa một trường thì lấy máy này) */
 function gRec(b,l,r){
   const o={};
@@ -2637,7 +2669,7 @@ function gRec(b,l,r){
 /* phiếu do máy này lập trùng số với phiếu máy kia lập: đổi số phiếu của máy này, sửa các tham chiếu */
 function gRenum(B,L,R){
   const map={};
-  [['invoices','seq'],['pays','seqPT'],['spays','seqTN'],['imports','seqPN'],['returns','seqTH'],['xfers','seqCK'],['counts','seqKK']].forEach(([c,sf])=>{
+  [['invoices','seq'],['pays','seqPT'],['spays','seqTN'],['imports','seqPN'],['returns','seqTH'],['xfers','seqCK'],['counts','seqKK'],['comms','seqHH']].forEach(([c,sf])=>{
     const bn=new Set(B[c].map(x=>x.no)),rn=new Set(R[c].map(x=>x.no)),used=new Set([...L[c].map(x=>x.no),...rn]);
     let seq=Math.max(L[sf]||1,R[sf]||1);
     L[c].filter(x=>x.no&&!bn.has(x.no)&&rn.has(x.no)).sort((a,b)=>a.time-b.time).forEach(x=>{
@@ -2650,6 +2682,7 @@ function gRenum(B,L,R){
   if(Object.keys(map).length){
     L.moves.forEach(m=>{if(map[m.ref])m.ref=map[m.ref];if(m.note)m.note=m.note.replace(/[A-Za-z]{1,6}\d{4,}/g,s=>map[s]||s)});
     L.returns.forEach(r=>{if(map[r.inv])r.inv=map[r.inv]});
+    L.comms.forEach(c=>{c.invs=(c.invs||[]).map(n=>map[n]||n)});
   }
   return map;
 }
@@ -2680,7 +2713,7 @@ function gMerge(B,L,R){
   });
   const pid=new Set(M.products.map(p=>p.id));
   M.moves=M.moves.filter(m=>pid.has(m.pid));
-  ['invoices','imports','returns','xfers','counts','moves','pays','expenses','spays'].forEach(c=>M[c].sort((a,b)=>(b.time||0)-(a.time||0)));
+  ['invoices','imports','returns','xfers','counts','moves','pays','expenses','spays','comms'].forEach(c=>M[c].sort((a,b)=>(b.time||0)-(a.time||0)));
   M.ver=5;
   return M;
 }
@@ -2812,6 +2845,211 @@ function gInit(){
 }
 
 /* ---------- Sự kiện ---------- */
+/* ---------- Hoa hồng nhà thầu ---------- */
+let cmS=null,cmF='',cmCt='';
+const cmCat=c=>String(c||'').split('>')[0].trim()||'Chưa phân loại';
+const cmNum=(s,mode)=>{s=String(s==null?'':s);if(mode==='unit')return +s.replace(/\D/g,'')||0;return Math.min(100,parseFloat(s.replace(/[^\d,.]/g,'').replace(',','.'))||0)};
+const cmAmt=r=>r.rm?0:Math.round(r.mode==='unit'?r.qty*cmNum(r.rate,'unit'):r.base*cmNum(r.rate,'pct')/100);
+const cmTotal=rows=>rows.reduce((t,r)=>t+cmAmt(r),0);
+const cmCtOf=id=>db.contractors.find(x=>x.id===id);
+const cmUsed=ex=>{const m={};db.comms.forEach(c=>{if(c.no!==ex)(c.invs||[]).forEach(n=>{m[n]=c.no})});return m};
+const cmRateTxt=r=>r.mode==='unit'?money(cmNum(r.rate,'unit'))+'/'+r.unit:(r.rate||'0')+'%';
+/* phiếu hoa hồng đã chi <-> một khoản chi phí (id cố định hh_<số phiếu> nên không bị trùng khi đồng bộ) */
+function cmExp(x){
+  const id='hh_'+x.no;db.expenses=db.expenses.filter(e=>e.id!==id);
+  if(x.paid&&x.total>0){db.expenses.push({id,ref:x.no,time:x.paid,cat:'Hoa hồng nhà thầu',amt:x.total,note:'Hoa hồng '+x.no+' - '+x.cname+(x.proj?' - '+x.proj:'')});db.expenses.sort((a,b)=>b.time-a.time)}
+}
+function cmGroups(rows){const m=new Map();rows.forEach((r,i)=>{if(!m.has(r.cat))m.set(r.cat,[]);m.get(r.cat).push(i)});return[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0],'vi')).map(([cat,idx])=>({cat,idx}))}
+/* gom hàng của các hóa đơn đã chọn theo (sản phẩm + đơn vị bán); trừ hàng khách đã trả, trừ phần giảm giá của hóa đơn */
+function cmBuild(nos,ct,prev){
+  const rows={};
+  nos.forEach(no=>{const v=db.invoices.find(x=>x.no===no);if(!v||v.void)return;
+    const f=v.sub>0?Math.max(0,(v.sub-(v.disc||0))/v.sub):1;
+    (v.items||[]).forEach(i=>{const net=rd(i.qty-(i.ret||0));if(net<=0)return;
+      const alt=i.un&&i.uq>0,un=alt?i.un:i.unit,dq=alt?rd6(net*i.uq/i.qty):net,key=i.id+'|'+un,cat=cmCat(i.cat);
+      const r=rows[key]||(rows[key]={key,id:i.id,name:i.name,cat,unit:un,qty:0,base:0,mode:'pct',rate:'',rm:false});
+      r.qty=rd6(r.qty+dq);r.base+=net*i.price*f})});
+  return Object.values(rows).map(r=>{r.base=Math.round(r.base);const p=prev&&prev.get(r.key);
+    if(p){r.mode=p.mode;r.rate=p.rate;r.rm=!!p.rm}
+    else{const d=ct&&ct.defs&&ct.defs[r.cat];if(d){r.mode=d.mode;r.rate=d.rate}}
+    return r}).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
+}
+/* ----- Nhà thầu ----- */
+function cmCtForm(id,back){
+  const old=id?cmCtOf(id):null,prev=document.querySelector('.dbm');if(prev)prev.remove();
+  const el=document.createElement('div');el.className='dbm';el.style.zIndex=130;
+  el.innerHTML=`<div class="dbs" role="dialog" aria-modal="true"><div class="dbh"><div class="dbt1">${old?'Sửa nhà thầu':'Thêm nhà thầu'}</div></div><div class="dbb"><label>Tên nhà thầu *<input id="ctn" value="${old?esc(old.name):''}" autocomplete="off"></label><label>Điện thoại<input id="ctp" inputmode="tel" value="${old?esc(old.phone||''):''}" autocomplete="off"></label><label>Ghi chú<input id="ctg" value="${old?esc(old.note||''):''}" autocomplete="off"></label><div class="low" id="cte" style="min-height:20px"></div></div><div class="dbf"><button type="button" class="ghost" data-x>Hủy</button><button type="button" class="pri" id="cts">Lưu</button></div></div>`;
+  document.body.appendChild(el);const q=x=>el.querySelector(x),close=()=>el.remove();
+  q('[data-x]').onclick=()=>{close();if(back)back()};
+  q('#cts').onclick=()=>{const name=q('#ctn').value.trim();if(!name){q('#cte').textContent='Nhập tên nhà thầu.';return}
+    if(db.contractors.some(x=>x.id!==id&&nz(x.name)===nz(name))){q('#cte').textContent='Đã có nhà thầu tên này.';return}
+    let c=old;if(c){c.name=name;c.phone=q('#ctp').value.trim();c.note=q('#ctg').value.trim()}
+    else{c={id:uid(),name,phone:q('#ctp').value.trim(),note:q('#ctg').value.trim(),defs:{}};db.contractors.push(c)}
+    save();close();if(back)back(c.id);if(tab==='comm'&&!cmS)commView()};
+  setTimeout(()=>q('#ctn').focus(),50);
+}
+function cmCtMgr(){
+  const prev=document.querySelector('.dbm');if(prev)prev.remove();
+  const el=document.createElement('div');el.className='dbm';el.style.zIndex=120;
+  const un=id=>db.comms.filter(c=>c.cid===id&&!c.paid).reduce((t,c)=>t+c.total,0);
+  el.innerHTML=`<div class="dbs" role="dialog" aria-modal="true"><div class="dbh"><div class="dbt1">Nhà thầu (${db.contractors.length})</div></div><div class="dbb">${db.contractors.map(c=>`<div class="cmct"><div><b>${esc(c.name)}</b>${c.phone?'<small> · '+esc(c.phone)+'</small>':''}<div class="im">${un(c.id)>0?'Chưa chi hoa hồng: <b style="color:var(--red)">'+money(un(c.id))+'</b>':'Không có hoa hồng chưa chi'}</div></div><div class="cmcb"><button type="button" class="ghost" data-ce="${c.id}">Sửa</button><button type="button" class="ghost" data-cd="${c.id}">Xóa</button></div></div>`).join('')||'<div class="empty">Chưa có nhà thầu nào.</div>'}</div><div class="dbf"><button type="button" class="ghost" data-x>Đóng</button><button type="button" class="pri" id="cma">+ Thêm nhà thầu</button></div></div>`;
+  document.body.appendChild(el);
+  el.querySelector('[data-x]').onclick=()=>el.remove();
+  el.querySelector('#cma').onclick=()=>cmCtForm('',()=>cmCtMgr());
+  el.querySelectorAll('[data-ce]').forEach(b=>b.onclick=()=>cmCtForm(b.dataset.ce,()=>cmCtMgr()));
+  el.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{const c=cmCtOf(b.dataset.cd);if(!c)return;
+    if(db.comms.some(x=>x.cid===c.id))return alert('Nhà thầu này đã có phiếu hoa hồng nên không xóa được.');
+    if(!confirm('Xóa nhà thầu "'+c.name+'"?'))return;db.contractors=db.contractors.filter(x=>x.id!==c.id);save();cmCtMgr();if(tab==='comm')commView()});
+}
+/* ----- Danh sách phiếu ----- */
+function commView(){
+  const sum=f=>db.comms.filter(f).reduce((t,c)=>t+c.total,0),un=sum(c=>!c.paid),pd=sum(c=>c.paid);
+  const L=db.comms.filter(c=>(!cmCt||c.cid===cmCt)&&(!cmF||(cmF==='u'?!c.paid:!!c.paid)));
+  $('#main').innerHTML=`<div class="card"><div class="cmtop"><button type="button" class="pri" data-cm="new">+ Tính hoa hồng mới</button><button type="button" class="ghost" data-cm="ctmgr">Nhà thầu (${db.contractors.length})</button></div>
+  <div class="cmsum"><div><small>Chưa chi</small><b style="color:${un>0?'var(--red)':'inherit'}">${money(un)}</b></div><div><small>Đã chi</small><b>${money(pd)}</b></div></div>
+  <div class="ivf"><button type="button" class="${cmF?'':'on'}" data-cm="f" data-a="">Tất cả (${db.comms.length})</button><button type="button" class="${cmF==='u'?'on':''}" data-cm="f" data-a="u">Chưa chi</button><button type="button" class="${cmF==='p'?'on':''}" data-cm="f" data-a="p">Đã chi</button></div>
+  <select id="cmfc" style="margin:10px 0 0"><option value="">Tất cả nhà thầu</option>${db.contractors.map(c=>`<option value="${c.id}" ${c.id===cmCt?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+  <div class="ivl" style="margin-top:12px">${L.map(c=>{const G=cmGroups(c.rows.filter(r=>!r.rm)),vd=(c.invs||[]).filter(n=>{const v=db.invoices.find(x=>x.no===n);return!v||v.void}).length;
+    return`<div class="ic"><div class="ih"><span><b class="ino">${esc(c.no)}</b> <span class="im">· ${fmtT(c.time)}${c.edited?' · đã sửa':''}</span></span><b class="itot">${money(c.total)}</b></div>
+    <div class="ics"><b>${esc(c.cname)}</b> <span class="cmt ${c.paid?'ok':'no'}">${c.paid?'Đã chi':'Chưa chi'}</span></div>
+    ${c.proj?`<div class="im">Công trình: ${esc(c.proj)}</div>`:''}
+    <div class="im">${(c.invs||[]).length} hóa đơn · doanh thu tính ${money(c.rows.filter(r=>!r.rm).reduce((t,r)=>t+r.base,0))}</div>
+    <div class="im">${G.map(g=>esc(g.cat)+': <b>'+money(g.idx.reduce((t,i)=>t+c.rows.filter(r=>!r.rm)[i].amt,0))+'</b>').join(' · ')}</div>
+    ${vd?`<div class="low" style="font-size:13px">⚠ ${vd} hóa đơn đã bị hủy hoặc không còn, nên kiểm tra lại phiếu.</div>`:''}
+    ${c.paid?`<div class="im">Đã chi lúc ${fmtT(c.paid)}</div>`:''}
+    <div class="iac"><button type="button" class="ghost" data-cm="edit" data-a="${esc(c.no)}">Xem / Sửa</button><button type="button" class="ghost" data-cm="paid" data-a="${esc(c.no)}">${c.paid?'Hoàn tác đã chi':'Đánh dấu đã chi'}</button><button type="button" class="ghost pmb" data-cm="menu" data-a="${esc(c.no)}" aria-label="Thêm">⋯</button></div></div>`}).join('')||'<div class="empty" style="grid-column:1/-1">Chưa có phiếu hoa hồng. Bấm "+ Tính hoa hồng mới" để bắt đầu.</div>'}</div></div>`;
+  $('#cmfc').onchange=e=>{cmCt=e.target.value;commView()};
+}
+/* ----- Trình tạo phiếu ----- */
+function cmOpen(edit){
+  if(edit){const x=db.comms.find(z=>z.no===edit);if(!x)return;
+    cmS={edit:x.no,step:2,cid:x.cid,proj:x.proj||'',note:x.note||'',time:x.time,sel:new Set(x.invs||[]),rows:JSON.parse(JSON.stringify(x.rows)),q:'',per:'0',mem:true,top:1}}
+  else{if(!db.contractors.length){return cmCtForm('',id=>{if(id){cmCt=id;cmOpen()}})}
+    cmS={edit:'',step:1,cid:cmCt||'',proj:'',note:'',time:Date.now(),sel:new Set(),rows:[],q:'',per:'30',mem:true,top:1}}
+  cmDraw();
+}
+function cmClose(force){
+  if(!force&&cmS&&cmS.step===2&&!confirm('Thoát mà chưa lưu phiếu hoa hồng?'))return;
+  const w=$('#cmw');if(w)w.remove();document.body.style.overflow='';cmS=null;
+}
+function cmInvList(){
+  const s=cmS,k=nz(s.q).trim(),used=cmUsed(s.edit),from=s.per==='0'?0:Date.now()-(+s.per)*864e5;
+  const L=db.invoices.filter(v=>!v.void&&(v.time>=from||s.sel.has(v.no))&&(!k||nz([v.no,v.cname,v.cphone,v.caddr].join(' ')).includes(k)));
+  const shown=L.slice(0,150);
+  return shown.map(v=>{const u=used[v.no],chk=s.sel.has(v.no);
+    return`<label class="cmiv ${u?'dis':''} ${chk?'on':''}"><input type="checkbox" data-n="${esc(v.no)}" ${chk?'checked':''} ${u?'disabled':''}><span class="cmiw"><b>${esc(v.no)}</b> <small>· ${fmtT(v.time)}</small><br><span>${esc(v.cname||'Khách lẻ')}${v.cphone?' · '+esc(v.cphone):''}</span></span><span class="cmit"><b>${money(v.total)}</b>${u?'<br><span class="cmt no">Đã tính '+esc(u)+'</span>':''}</span></label>`}).join('')
+    +(L.length>150?`<div class="im" style="padding:8px">Đang hiện 150/${L.length} hóa đơn. Gõ tên khách hoặc thu hẹp thời gian để tìm thêm.</div>`:'')||'<div class="empty">Không có hóa đơn phù hợp.</div>';
+}
+function cmSumTxt(){const s=cmS,t=[...s.sel].reduce((a,n)=>{const v=db.invoices.find(x=>x.no===n);return a+(v?v.total:0)},0);return s.sel.size?`Đã chọn <b>${s.sel.size}</b> hóa đơn · ${money(t)}`:'Chưa chọn hóa đơn nào'}
+function cmRow(i){
+  const r=cmS.rows[i],u=esc(r.unit),pct=r.mode!=='unit';
+  return`<div class="cmr"><div class="cmn"><b>${esc(r.name)}</b><small>${rdp(r.qty)} ${u} · doanh thu ${money(r.base)}</small></div><div class="cmc"><span class="cmseg"><button type="button" class="${pct?'on':''}" data-cm="mode" data-ri="${i}" data-m="pct">%</button><button type="button" class="${pct?'':'on'}" data-cm="mode" data-ri="${i}" data-m="unit">đ/${u}</button></span><input class="cmr1" data-ri="${i}" inputmode="decimal" autocomplete="off" value="${esc(r.rate)}" placeholder="${pct?'Nhập %':'Nhập đ'}"></div><div class="cma"><b data-ra="${i}">${money(cmAmt(r))}</b></div><button type="button" class="cmx" data-cm="rm" data-ri="${i}" aria-label="Bỏ dòng này" title="Không tính hoa hồng dòng này">✕</button></div>`;
+}
+function cmStep2(){
+  const s=cmS,G=cmGroups(s.rows),ct=cmCtOf(s.cid)||{name:'(nhà thầu đã bị xóa)'};
+  const ap=(g,lab)=>`<div class="cmap"><span>${lab}</span><input class="cmai" data-ga="${g}" inputmode="decimal" placeholder="Nhập số" autocomplete="off"><button type="button" data-cm="gap" data-g="${g}" data-m="pct">Áp %</button><button type="button" data-cm="gap" data-g="${g}" data-m="unit">Áp đ/đơn vị</button></div>`;
+  return`<div class="cmbox"><div class="cmgrid"><label>Nhà thầu<input value="${esc(ct.name)}" disabled></label><label>Công trình<input id="cmpj" value="${esc(s.proj)}" placeholder="VD: Nhà anh Tư - Ấp 3" autocomplete="off"></label><label>Ngày tính<input type="datetime-local" id="cmtime" value="${toLocal(s.time)}" max="${toLocal(Date.now())}"></label><label>Ghi chú<input id="cmnote" value="${esc(s.note)}" autocomplete="off"></label></div>
+  <div class="im" style="margin-top:6px">${s.sel.size} hóa đơn · doanh thu đã trừ hàng trả và giảm giá hóa đơn · chưa gồm VAT</div></div>
+  <div class="cmbox cmall"><b>Áp đồng loạt cho tất cả hàng</b>${ap('all','Tỷ lệ:')}</div>
+  ${G.map((g,gi)=>{const act=g.idx.filter(i=>!s.rows[i].rm),rm=g.idx.filter(i=>s.rows[i].rm),gb=act.reduce((t,i)=>t+s.rows[i].base,0);
+    return`<div class="cmg"><div class="cmgh"><div><b>${esc(g.cat)}</b><small>${act.length} mặt hàng · doanh thu ${money(gb)}</small></div><b class="cmgs" data-gs="${gi}">${money(act.reduce((t,i)=>t+cmAmt(s.rows[i]),0))}</b></div>${act.length?ap(gi,'Cả nhóm:'):''}${act.map(cmRow).join('')}${rm.length?`<div class="cmrm"><span>Đã bỏ:</span>${rm.map(i=>`<button type="button" class="cmchip" data-cm="restore" data-ri="${i}">↺ ${esc(s.rows[i].name)}</button>`).join('')}</div>`:''}</div>`}).join('')}
+  <label class="cmmem"><input type="checkbox" id="cmmem" ${s.mem?'checked':''}> Ghi nhớ tỷ lệ theo nhóm hàng cho nhà thầu này (lần sau tự điền)</label>`;
+}
+function cmRefresh(){
+  const s=cmS,w=$('#cmw');if(!w||s.step!==2)return;
+  w.querySelectorAll('[data-ra]').forEach(e=>{e.textContent=money(cmAmt(s.rows[+e.dataset.ra]))});
+  cmGroups(s.rows).forEach((g,gi)=>{const e=w.querySelector('[data-gs="'+gi+'"]');if(e)e.textContent=money(g.idx.reduce((t,i)=>t+cmAmt(s.rows[i]),0))});
+  $('#cmtot').textContent=money(cmTotal(s.rows));
+  const miss=s.rows.filter(r=>!r.rm&&!cmNum(r.rate,r.mode)).length;
+  $('#cmwarn').textContent=miss?miss+' dòng chưa nhập tỷ lệ':'';
+}
+function cmDraw(){
+  const s=cmS;let w=$('#cmw');const keep=w&&w.querySelector('.cmwb')&&!s.top?w.querySelector('.cmwb').scrollTop:0;
+  if(!w){w=document.createElement('div');w.id='cmw';w.className='cmw';document.body.appendChild(w);document.body.style.overflow='hidden'}
+  const ctOpt=db.contractors.map(c=>`<option value="${c.id}" ${c.id===s.cid?'selected':''}>${esc(c.name)}</option>`).join('');
+  const body=s.step===1?`<div class="cmbox"><div class="cmgrid"><label>Nhà thầu *<select id="cmct"><option value="">— Chọn nhà thầu —</option>${ctOpt}<option value="+">+ Thêm nhà thầu mới…</option></select></label><label>Công trình<input id="cmpj" value="${esc(s.proj)}" placeholder="VD: Nhà anh Tư - Ấp 3" autocomplete="off"></label></div></div>
+    <div class="cmbox"><b>Chọn các hóa đơn của nhà thầu này</b><div class="ivf" style="margin:8px 0">${[['7','7 ngày'],['30','30 ngày'],['90','90 ngày'],['0','Tất cả']].map(([v,t])=>`<button type="button" class="${s.per===v?'on':''}" data-cm="per" data-a="${v}">${t}</button>`).join('')}</div><input id="cmq" type="search" value="${esc(s.q)}" placeholder="Tìm số hóa đơn, tên khách, điện thoại…" autocomplete="off"><div class="cmselbar"><span id="cmsum">${cmSumTxt()}</span><span><button type="button" class="ghost" data-cm="selall">Chọn tất cả đang hiện</button><button type="button" class="ghost" data-cm="selnone">Bỏ chọn</button></span></div><div id="cmlist" class="cmlist">${cmInvList()}</div></div>`:cmStep2();
+  const foot=s.step===1?`<div class="cmft"><span id="cmsum2">${cmSumTxt()}</span></div><button type="button" class="ghost" data-cm="close">Hủy</button><button type="button" class="pri" data-cm="next">Tiếp tục: đặt tỷ lệ →</button>`:`<div class="cmft"><small>Tổng hoa hồng</small><b id="cmtot">${money(cmTotal(s.rows))}</b><small class="low" id="cmwarn"></small></div><button type="button" class="ghost" data-cm="back">← Hóa đơn</button><button type="button" class="pri" data-cm="save">${s.edit?'Lưu thay đổi':'Lưu phiếu'}</button>`;
+  w.innerHTML=`<div class="cmwh"><b>${s.edit?'Sửa phiếu '+esc(s.edit):'Phiếu hoa hồng nhà thầu'}</b><span class="cmstep"><i class="${s.step===1?'on':''}">1 Hóa đơn</i><i class="${s.step===2?'on':''}">2 Tỷ lệ</i></span><button type="button" class="ghost" data-cm="close" aria-label="Đóng">✕</button></div><div class="cmwb">${body}</div><div class="cmwf">${foot}</div>`;
+  w.querySelector('.cmwb').scrollTop=keep;s.top=0;
+  if(s.step===2)cmRefresh();
+}
+function cmSave(){
+  const s=cmS;if(!s.cid||!cmCtOf(s.cid))return alert('Chưa chọn nhà thầu.');
+  if(!s.sel.size)return alert('Chưa chọn hóa đơn nào.');
+  const used=cmUsed(s.edit),dup=[...s.sel].find(n=>used[n]);if(dup)return alert('Hóa đơn '+dup+' đã nằm trong phiếu '+used[dup]+'.');
+  const total=cmTotal(s.rows);if(!(total>0))return alert('Tổng hoa hồng đang là 0đ. Hãy nhập tỷ lệ cho ít nhất một dòng.');
+  const old=s.edit?db.comms.find(x=>x.no===s.edit):null;if(s.edit&&!old)return alert('Phiếu này không còn tồn tại.');
+  const T=timeIn($('#cmtime').value,s.time);if(T.err)return alert(T.err);
+  const ct=cmCtOf(s.cid),rows=s.rows.map(r=>({...r,amt:cmAmt(r)}));
+  const rec={time:T.t,cid:ct.id,cname:ct.name,proj:$('#cmpj').value.trim(),note:$('#cmnote').value.trim(),invs:[...s.sel],rows,total};
+  if($('#cmmem').checked){ct.defs=ct.defs||{};cmGroups(rows).forEach(g=>{const a=g.idx.map(i=>rows[i]).filter(r=>!r.rm&&cmNum(r.rate,r.mode)>0);
+    if(a.length&&a.every(r=>r.mode===a[0].mode&&cmNum(r.rate,r.mode)===cmNum(a[0].rate,a[0].mode)))ct.defs[g.cat]={mode:a[0].mode,rate:a[0].rate}})}
+  let no;
+  if(old){Object.assign(old,rec,{edited:Date.now()});no=old.no;cmExp(old)}
+  else{no='HH'+String(db.seqHH++).padStart(4,'0');db.comms.unshift({no,paid:0,...rec})}
+  db.comms.sort((a,b)=>b.time-a.time);save();cmClose(true);cmCt=ct.id;go('comm');toast((old?'Đã lưu ':'Đã tạo phiếu ')+no+': '+money(total));
+}
+function printComm(no){
+  const x=db.comms.find(z=>z.no===no);if(!x)return;const ct=cmCtOf(x.cid)||{},A=x.rows.filter(r=>!r.rm),G=cmGroups(A);
+  const ord=G.flatMap(g=>g.idx.map(i=>A[i]));
+  printDoc({title:'PHIẾU HOA HỒNG NHÀ THẦU',no:x.no,time:fmtT(x.time),
+    parties:[['Nhà thầu',esc(x.cname)],ct.phone&&['Điện thoại',esc(ct.phone)],x.proj&&['Công trình',esc(x.proj)],['Hóa đơn tính',esc((x.invs||[]).join(', '))],x.edited&&['Đã sửa lúc',fmtT(x.edited)]].filter(Boolean),
+    cols:[['Tên hàng'],['ĐVT','center','14mm'],['SL','right','16mm'],['Doanh thu','right','25mm'],['Mức HH','right','22mm'],['Hoa hồng','right','26mm']],
+    rows:ord.map(r=>({c:[`<b>${esc(r.name)}</b><br><small>${esc(r.cat)}</small>`,esc(r.unit),String(rdp(r.qty)),money(r.base),esc(cmRateTxt(r)),money(r.amt)],k:[`${esc(r.name)}<br>${rdp(r.qty)} ${esc(r.unit)} · ${esc(cmRateTxt(r))}`,money(r.amt)]})),
+    sums:[...G.map(g=>[esc(g.cat),money(g.idx.reduce((t,i)=>t+A[i].amt,0))]),['TỔNG HOA HỒNG',money(x.total),1]],words:x.total,note:x.note,sign:['Nhà thầu nhận tiền','Người lập phiếu'],foot:' '});
+}
+/* ----- Xử lý thao tác ----- */
+function cmAct(a,d,b){
+  const s=cmS,w=$('#cmw');
+  switch(a){
+    case 'new':return cmOpen();
+    case 'edit':return cmOpen(d.a);
+    case 'ctmgr':return cmCtMgr();
+    case 'f':cmF=d.a;return commView();
+    case 'menu':return popMenu(b,'cm'+d.a,`<button data-cm="print" data-a="${esc(d.a)}">In phiếu</button><button class="dg" data-cm="del" data-a="${esc(d.a)}">Xóa phiếu</button>`);
+    case 'print':return printComm(d.a);
+    case 'del':{const x=db.comms.find(z=>z.no===d.a);if(!x||!confirm('Xóa phiếu '+x.no+' ('+x.cname+', '+money(x.total)+')? Các hóa đơn trong phiếu sẽ được tính hoa hồng lại được.'+(x.paid?' Khoản chi phí tương ứng cũng bị xóa.':'')))return;x.paid=0;cmExp(x);db.comms=db.comms.filter(z=>z!==x);save();return commView()}
+    case 'paid':{const x=db.comms.find(z=>z.no===d.a);if(!x)return;if(x.paid){if(!confirm('Hoàn tác trạng thái đã chi của '+x.no+'? Khoản chi phí tương ứng sẽ bị xóa.'))return;x.paid=0}else{if(!confirm('Xác nhận đã chi '+money(x.total)+' hoa hồng cho '+x.cname+'? Số tiền sẽ được ghi vào Chi phí.'))return;x.paid=Date.now()}cmExp(x);save();return commView()}
+  }
+  if(!s||!w)return;
+  switch(a){
+    case 'close':return cmClose();
+    case 'per':s.per=d.a;return cmDraw();
+    case 'selall':{const used=cmUsed(s.edit);w.querySelectorAll('#cmlist input[data-n]').forEach(i=>{if(!used[i.dataset.n])s.sel.add(i.dataset.n)});return cmDraw()}
+    case 'selnone':s.sel.clear();return cmDraw();
+    case 'next':{if(!s.cid||!cmCtOf(s.cid))return alert('Chọn nhà thầu trước.');if(!s.sel.size)return alert('Chọn ít nhất một hóa đơn.');
+      s.proj=($('#cmpj')||{value:s.proj}).value.trim();
+      s.rows=cmBuild([...s.sel],cmCtOf(s.cid),new Map(s.rows.map(r=>[r.key,r])));
+      if(!s.rows.length)return alert('Các hóa đơn đã chọn không còn mặt hàng để tính (có thể khách đã trả hết hàng).');
+      s.step=2;s.top=1;return cmDraw()}
+    case 'back':s.proj=$('#cmpj').value.trim();s.note=$('#cmnote').value.trim();s.mem=$('#cmmem').checked;s.step=1;s.top=1;return cmDraw();
+    case 'save':return cmSave();
+    case 'mode':{const r=s.rows[+d.ri];if(r.mode!==d.m){r.mode=d.m;r.rate=''}return cmDraw()}
+    case 'rm':s.rows[+d.ri].rm=true;return cmDraw();
+    case 'restore':s.rows[+d.ri].rm=false;return cmDraw();
+    case 'gap':{const inp=w.querySelector('[data-ga="'+d.g+'"]'),raw=(inp?inp.value:'').trim();
+      if(!cmNum(raw,d.m))return alert('Nhập số tỷ lệ (ví dụ 3 cho 3%, hoặc 2000 cho 2.000đ mỗi đơn vị).');
+      const v=d.m==='unit'?cmNum(raw,'unit').toLocaleString('vi-VN'):String(cmNum(raw,'pct')).replace('.',',');
+      const idx=d.g==='all'?s.rows.map((r,i)=>i):cmGroups(s.rows)[+d.g].idx;
+      idx.forEach(i=>{const r=s.rows[i];if(!r.rm){r.mode=d.m;r.rate=v}});return cmDraw()}
+  }
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(b)cmAct(b.dataset.cm,b.dataset,b)});
+document.addEventListener('input',e=>{const t=e.target,s=cmS;if(!s||!t.closest||!t.closest('#cmw'))return;
+  if(t.id==='cmq'){s.q=t.value;$('#cmlist').innerHTML=cmInvList()}
+  else if(t.id==='cmpj')s.proj=t.value;
+  else if(t.id==='cmnote')s.note=t.value;
+  else if(t.classList.contains('cmr1')){const r=s.rows[+t.dataset.ri];let v=t.value;
+    if(r.mode==='unit'){const dg=v.replace(/\D/g,'');v=dg?(+dg).toLocaleString('vi-VN'):''}
+    else{v=v.replace(/[^\d,.]/g,'');if(cmNum(v,'pct')>=100&&parseFloat(v.replace(',','.'))>100)v='100'}
+    t.value=v;r.rate=v;cmRefresh()}
+});
+document.addEventListener('change',e=>{const t=e.target,s=cmS;if(!s||!t.closest||!t.closest('#cmw'))return;
+  if(t.id==='cmct'){if(t.value==='+'){t.value=s.cid;s.proj=($('#cmpj')||{value:s.proj}).value;cmCtForm('',id=>{if(id){s.cid=id;cmCt=id}cmDraw()})}else s.cid=t.value}
+  else if(t.dataset.n){if(t.checked)s.sel.add(t.dataset.n);else s.sel.delete(t.dataset.n);$('#cmsum').innerHTML=cmSumTxt();$('#cmsum2').innerHTML=cmSumTxt();t.closest('.cmiv').classList.toggle('on',t.checked)}
+  else if(t.id==='cmmem')s.mem=t.checked;
+});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.tab)go(d.tab);
