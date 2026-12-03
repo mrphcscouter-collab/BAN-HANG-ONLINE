@@ -592,6 +592,7 @@ nav button[data-tab=comm]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .cma{text-align:right;grid-column:1}.cma b{font-size:15px}.cmr .cmx{grid-column:2;grid-row:2;justify-self:end}
 .cmx{margin:0;border:0;background:rgba(255,59,48,.1);color:#d70015;width:34px;height:34px;min-height:34px;border-radius:50%;padding:0;font-size:14px}
 .cmrm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:8px;border-top:.5px solid var(--line);font-size:13px;color:var(--mute)}.cmchip{margin:0;border:0;background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 11px;min-height:30px;font-size:13px}
+.cmbox textarea{width:100%;box-sizing:border-box;min-height:76px;font:inherit;font-size:16px;padding:10px 14px;border:1px solid transparent;border-radius:12px;background:var(--fill);color:inherit;resize:vertical;margin-top:4px}
 .cmmem{display:flex;align-items:center;gap:8px;margin:6px 2px 20px;font-size:14px}.cmmem input{width:20px;height:20px;margin:0}
 </style>
 <input type="file" id="file" accept=".json" hidden>
@@ -2847,6 +2848,16 @@ function gInit(){
 /* ---------- Sự kiện ---------- */
 /* ---------- Hoa hồng nhà thầu ---------- */
 let cmS=null,cmF='',cmCt='';
+const CMTHX='Chân thành cảm ơn Quý nhà thầu đã tin tưởng và giới thiệu khách hàng đến với cửa hàng chúng tôi. Sự giới thiệu của Quý vị luôn được trân trọng. Trân trọng cảm ơn!';
+function cmPaidDlg(no){
+  const x=db.comms.find(z=>z.no===no);if(!x)return;const prev=document.querySelector('.dbm');if(prev)prev.remove();
+  const el=document.createElement('div');el.className='dbm';el.style.zIndex=130;
+  el.innerHTML=`<div class="dbs" role="dialog" aria-modal="true"><div class="dbh"><div class="dbt1">${x.paid?'Sửa thời gian chi':'Xác nhận đã chi hoa hồng'}</div></div><div class="dbb"><div class="im">${esc(x.no)} · ${esc(x.cname)}</div><div style="font-size:24px;font-weight:700;margin:6px 0 12px">${money(x.total)}</div><label>Thời gian chi<input type="datetime-local" id="cpt" value="${toLocal(x.paid||Date.now())}" max="${toLocal(Date.now())}"></label><div class="im" style="margin-top:8px">Số tiền này được ghi vào Chi phí (loại Hoa hồng nhà thầu) theo đúng thời gian chi.</div><div class="low" id="cpe" style="min-height:20px"></div></div><div class="dbf"><button type="button" class="ghost" data-x>Hủy</button><button type="button" class="pri" id="cpo">${x.paid?'Lưu':'Xác nhận đã chi'}</button></div></div>`;
+  document.body.appendChild(el);const q=k=>el.querySelector(k);
+  q('[data-x]').onclick=()=>el.remove();
+  q('#cpo').onclick=()=>{const T=timeIn(q('#cpt').value,x.paid||0);if(T.err){q('#cpe').textContent=T.err;return}
+    x.paid=T.t;cmExp(x);save();el.remove();commView();toast('Đã ghi chi hoa hồng '+x.no)};
+}
 const cmCat=c=>String(c||'').split('>')[0].trim()||'Chưa phân loại';
 const cmNum=(s,mode)=>{s=String(s==null?'':s);if(mode==='unit')return +s.replace(/\D/g,'')||0;return Math.min(100,parseFloat(s.replace(/[^\d,.]/g,'').replace(',','.'))||0)};
 const cmAmt=r=>r.rm?0:Math.round(r.mode==='unit'?r.qty*cmNum(r.rate,'unit'):r.base*cmNum(r.rate,'pct')/100);
@@ -2917,15 +2928,15 @@ function commView(){
     <div class="im">${G.map(g=>esc(g.cat)+': <b>'+money(g.idx.reduce((t,i)=>t+c.rows.filter(r=>!r.rm)[i].amt,0))+'</b>').join(' · ')}</div>
     ${vd?`<div class="low" style="font-size:13px">⚠ ${vd} hóa đơn đã bị hủy hoặc không còn, nên kiểm tra lại phiếu.</div>`:''}
     ${c.paid?`<div class="im">Đã chi lúc ${fmtT(c.paid)}</div>`:''}
-    <div class="iac"><button type="button" class="ghost" data-cm="edit" data-a="${esc(c.no)}">Xem / Sửa</button><button type="button" class="ghost" data-cm="paid" data-a="${esc(c.no)}">${c.paid?'Hoàn tác đã chi':'Đánh dấu đã chi'}</button><button type="button" class="ghost pmb" data-cm="menu" data-a="${esc(c.no)}" aria-label="Thêm">⋯</button></div></div>`}).join('')||'<div class="empty" style="grid-column:1/-1">Chưa có phiếu hoa hồng. Bấm "+ Tính hoa hồng mới" để bắt đầu.</div>'}</div></div>`;
+    <div class="iac"><button type="button" class="ghost" data-cm="edit" data-a="${esc(c.no)}">Xem / Sửa</button><button type="button" class="ghost" data-cm="paid" data-a="${esc(c.no)}">${c.paid?'Sửa thời gian chi':'Đánh dấu đã chi'}</button><button type="button" class="ghost pmb" data-cm="menu" data-a="${esc(c.no)}" aria-label="Thêm">⋯</button></div></div>`}).join('')||'<div class="empty" style="grid-column:1/-1">Chưa có phiếu hoa hồng. Bấm "+ Tính hoa hồng mới" để bắt đầu.</div>'}</div></div>`;
   $('#cmfc').onchange=e=>{cmCt=e.target.value;commView()};
 }
 /* ----- Trình tạo phiếu ----- */
 function cmOpen(edit){
   if(edit){const x=db.comms.find(z=>z.no===edit);if(!x)return;
-    cmS={edit:x.no,step:2,cid:x.cid,proj:x.proj||'',note:x.note||'',time:x.time,sel:new Set(x.invs||[]),rows:JSON.parse(JSON.stringify(x.rows)),q:'',per:'0',mem:true,top:1}}
+    cmS={edit:x.no,step:2,cid:x.cid,proj:x.proj||'',note:x.note||'',time:x.time,sel:new Set(x.invs||[]),rows:JSON.parse(JSON.stringify(x.rows)),q:'',per:'0',mem:true,top:1,thanks:x.thanks===undefined?(db.cmThanks||CMTHX):x.thanks,paidV:x.paid?toLocal(x.paid):''}}
   else{if(!db.contractors.length){return cmCtForm('',id=>{if(id){cmCt=id;cmOpen()}})}
-    cmS={edit:'',step:1,cid:cmCt||'',proj:'',note:'',time:Date.now(),sel:new Set(),rows:[],q:'',per:'30',mem:true,top:1}}
+    cmS={edit:'',step:1,cid:cmCt||'',proj:'',note:'',time:Date.now(),sel:new Set(),rows:[],q:'',per:'30',mem:true,top:1,thanks:db.cmThanks||CMTHX,paidV:''}}
   cmDraw();
 }
 function cmClose(force){
@@ -2948,7 +2959,8 @@ function cmRow(i){
 function cmStep2(){
   const s=cmS,G=cmGroups(s.rows),ct=cmCtOf(s.cid)||{name:'(nhà thầu đã bị xóa)'};
   const ap=(g,lab)=>`<div class="cmap"><span>${lab}</span><input class="cmai" data-ga="${g}" inputmode="decimal" placeholder="Nhập số" autocomplete="off"><button type="button" data-cm="gap" data-g="${g}" data-m="pct">Áp %</button><button type="button" data-cm="gap" data-g="${g}" data-m="unit">Áp đ/đơn vị</button></div>`;
-  return`<div class="cmbox"><div class="cmgrid"><label>Nhà thầu<input value="${esc(ct.name)}" disabled></label><label>Công trình<input id="cmpj" value="${esc(s.proj)}" placeholder="VD: Nhà anh Tư - Ấp 3" autocomplete="off"></label><label>Ngày tính<input type="datetime-local" id="cmtime" value="${toLocal(s.time)}" max="${toLocal(Date.now())}"></label><label>Ghi chú<input id="cmnote" value="${esc(s.note)}" autocomplete="off"></label></div>
+  return`<div class="cmbox"><div class="cmgrid"><label>Nhà thầu<input value="${esc(ct.name)}" disabled></label><label>Công trình<input id="cmpj" value="${esc(s.proj)}" placeholder="VD: Nhà anh Tư - Ấp 3" autocomplete="off"></label><label>Ngày tính<input type="datetime-local" id="cmtime" value="${toLocal(s.time)}" max="${toLocal(Date.now())}"></label><label>Ghi chú<input id="cmnote" value="${esc(s.note)}" autocomplete="off"></label><label>Thời gian chi hoa hồng<input type="datetime-local" id="cmpaid" value="${esc(s.paidV)}" max="${toLocal(Date.now())}"><small class="im">Để trống nếu chưa chi. Có thời gian chi thì phiếu được tính vào Chi phí.</small></label></div>
+  <label style="display:block;margin-top:10px">Lời cảm ơn in trên phiếu (có thể sửa)<textarea id="cmthx" rows="3" placeholder="Để trống nếu không muốn in lời cảm ơn">${esc(s.thanks)}</textarea></label>
   <div class="im" style="margin-top:6px">${s.sel.size} hóa đơn · doanh thu đã trừ hàng trả và giảm giá hóa đơn · chưa gồm VAT</div></div>
   <div class="cmbox cmall"><b>Áp đồng loạt cho tất cả hàng</b>${ap('all','Tỷ lệ:')}</div>
   ${G.map((g,gi)=>{const act=g.idx.filter(i=>!s.rows[i].rm),rm=g.idx.filter(i=>s.rows[i].rm),gb=act.reduce((t,i)=>t+s.rows[i].base,0);
@@ -2981,23 +2993,26 @@ function cmSave(){
   const total=cmTotal(s.rows);if(!(total>0))return alert('Tổng hoa hồng đang là 0đ. Hãy nhập tỷ lệ cho ít nhất một dòng.');
   const old=s.edit?db.comms.find(x=>x.no===s.edit):null;if(s.edit&&!old)return alert('Phiếu này không còn tồn tại.');
   const T=timeIn($('#cmtime').value,s.time);if(T.err)return alert(T.err);
+  let P=0;const pv=$('#cmpaid').value;if(pv){const Q=timeIn(pv,old&&old.paid||0);if(Q.err)return alert('Thời gian chi: '+Q.err);P=Q.t}
+  const thanks=$('#cmthx').value.trim();
   const ct=cmCtOf(s.cid),rows=s.rows.map(r=>({...r,amt:cmAmt(r)}));
-  const rec={time:T.t,cid:ct.id,cname:ct.name,proj:$('#cmpj').value.trim(),note:$('#cmnote').value.trim(),invs:[...s.sel],rows,total};
+  const rec={time:T.t,cid:ct.id,cname:ct.name,proj:$('#cmpj').value.trim(),note:$('#cmnote').value.trim(),invs:[...s.sel],rows,total,paid:P,thanks};
+  if(thanks)db.cmThanks=thanks;
   if($('#cmmem').checked){ct.defs=ct.defs||{};cmGroups(rows).forEach(g=>{const a=g.idx.map(i=>rows[i]).filter(r=>!r.rm&&cmNum(r.rate,r.mode)>0);
     if(a.length&&a.every(r=>r.mode===a[0].mode&&cmNum(r.rate,r.mode)===cmNum(a[0].rate,a[0].mode)))ct.defs[g.cat]={mode:a[0].mode,rate:a[0].rate}})}
   let no;
   if(old){Object.assign(old,rec,{edited:Date.now()});no=old.no;cmExp(old)}
-  else{no='HH'+String(db.seqHH++).padStart(4,'0');db.comms.unshift({no,paid:0,...rec})}
+  else{no='HH'+String(db.seqHH++).padStart(4,'0');const o={no,...rec};db.comms.unshift(o);cmExp(o)}
   db.comms.sort((a,b)=>b.time-a.time);save();cmClose(true);cmCt=ct.id;go('comm');toast((old?'Đã lưu ':'Đã tạo phiếu ')+no+': '+money(total));
 }
 function printComm(no){
   const x=db.comms.find(z=>z.no===no);if(!x)return;const ct=cmCtOf(x.cid)||{},A=x.rows.filter(r=>!r.rm),G=cmGroups(A);
   const ord=G.flatMap(g=>g.idx.map(i=>A[i]));
   printDoc({title:'PHIẾU HOA HỒNG NHÀ THẦU',no:x.no,time:fmtT(x.time),
-    parties:[['Nhà thầu',esc(x.cname)],ct.phone&&['Điện thoại',esc(ct.phone)],x.proj&&['Công trình',esc(x.proj)],['Hóa đơn tính',esc((x.invs||[]).join(', '))],x.edited&&['Đã sửa lúc',fmtT(x.edited)]].filter(Boolean),
+    parties:[['Nhà thầu',esc(x.cname)],ct.phone&&['Điện thoại',esc(ct.phone)],x.proj&&['Công trình',esc(x.proj)],['Hóa đơn tính',esc((x.invs||[]).join(', '))],x.paid&&['Thời gian chi',fmtT(x.paid)],x.edited&&['Đã sửa lúc',fmtT(x.edited)]].filter(Boolean),
     cols:[['Tên hàng'],['ĐVT','center','14mm'],['SL','right','16mm'],['Doanh thu','right','25mm'],['Mức HH','right','22mm'],['Hoa hồng','right','26mm']],
     rows:ord.map(r=>({c:[`<b>${esc(r.name)}</b><br><small>${esc(r.cat)}</small>`,esc(r.unit),String(rdp(r.qty)),money(r.base),esc(cmRateTxt(r)),money(r.amt)],k:[`${esc(r.name)}<br>${rdp(r.qty)} ${esc(r.unit)} · ${esc(cmRateTxt(r))}`,money(r.amt)]})),
-    sums:[...G.map(g=>[esc(g.cat),money(g.idx.reduce((t,i)=>t+A[i].amt,0))]),['TỔNG HOA HỒNG',money(x.total),1]],words:x.total,note:x.note,sign:['Nhà thầu nhận tiền','Người lập phiếu'],foot:' '});
+    sums:[...G.map(g=>[esc(g.cat),money(g.idx.reduce((t,i)=>t+A[i].amt,0))]),['TỔNG HOA HỒNG',money(x.total),1]],words:x.total,note:x.note,sign:['Nhà thầu nhận tiền','Người lập phiếu'],foot:((x.thanks===undefined?(db.cmThanks||CMTHX):x.thanks)||'').trim()||' '});
 }
 /* ----- Xử lý thao tác ----- */
 function cmAct(a,d,b){
@@ -3007,10 +3022,11 @@ function cmAct(a,d,b){
     case 'edit':return cmOpen(d.a);
     case 'ctmgr':return cmCtMgr();
     case 'f':cmF=d.a;return commView();
-    case 'menu':return popMenu(b,'cm'+d.a,`<button data-cm="print" data-a="${esc(d.a)}">In phiếu</button><button class="dg" data-cm="del" data-a="${esc(d.a)}">Xóa phiếu</button>`);
+    case 'menu':{const x=db.comms.find(z=>z.no===d.a);return popMenu(b,'cm'+d.a,`<button data-cm="print" data-a="${esc(d.a)}">In phiếu</button>${x&&x.paid?`<button data-cm="unpaid" data-a="${esc(d.a)}">Hoàn tác đã chi</button>`:''}<button class="dg" data-cm="del" data-a="${esc(d.a)}">Xóa phiếu</button>`)}
     case 'print':return printComm(d.a);
     case 'del':{const x=db.comms.find(z=>z.no===d.a);if(!x||!confirm('Xóa phiếu '+x.no+' ('+x.cname+', '+money(x.total)+')? Các hóa đơn trong phiếu sẽ được tính hoa hồng lại được.'+(x.paid?' Khoản chi phí tương ứng cũng bị xóa.':'')))return;x.paid=0;cmExp(x);db.comms=db.comms.filter(z=>z!==x);save();return commView()}
-    case 'paid':{const x=db.comms.find(z=>z.no===d.a);if(!x)return;if(x.paid){if(!confirm('Hoàn tác trạng thái đã chi của '+x.no+'? Khoản chi phí tương ứng sẽ bị xóa.'))return;x.paid=0}else{if(!confirm('Xác nhận đã chi '+money(x.total)+' hoa hồng cho '+x.cname+'? Số tiền sẽ được ghi vào Chi phí.'))return;x.paid=Date.now()}cmExp(x);save();return commView()}
+    case 'paid':return cmPaidDlg(d.a);
+    case 'unpaid':{const x=db.comms.find(z=>z.no===d.a);if(!x||!confirm('Hoàn tác trạng thái đã chi của '+x.no+'? Khoản chi phí tương ứng sẽ bị xóa.'))return;x.paid=0;cmExp(x);save();return commView()}
   }
   if(!s||!w)return;
   switch(a){
@@ -3023,7 +3039,7 @@ function cmAct(a,d,b){
       s.rows=cmBuild([...s.sel],cmCtOf(s.cid),new Map(s.rows.map(r=>[r.key,r])));
       if(!s.rows.length)return alert('Các hóa đơn đã chọn không còn mặt hàng để tính (có thể khách đã trả hết hàng).');
       s.step=2;s.top=1;return cmDraw()}
-    case 'back':s.proj=$('#cmpj').value.trim();s.note=$('#cmnote').value.trim();s.mem=$('#cmmem').checked;s.step=1;s.top=1;return cmDraw();
+    case 'back':s.proj=$('#cmpj').value.trim();s.note=$('#cmnote').value.trim();s.thanks=$('#cmthx').value;s.paidV=$('#cmpaid').value;s.mem=$('#cmmem').checked;s.step=1;s.top=1;return cmDraw();
     case 'save':return cmSave();
     case 'mode':{const r=s.rows[+d.ri];if(r.mode!==d.m){r.mode=d.m;r.rate=''}return cmDraw()}
     case 'rm':s.rows[+d.ri].rm=true;return cmDraw();
@@ -3040,6 +3056,8 @@ document.addEventListener('input',e=>{const t=e.target,s=cmS;if(!s||!t.closest||
   if(t.id==='cmq'){s.q=t.value;$('#cmlist').innerHTML=cmInvList()}
   else if(t.id==='cmpj')s.proj=t.value;
   else if(t.id==='cmnote')s.note=t.value;
+  else if(t.id==='cmthx')s.thanks=t.value;
+  else if(t.id==='cmpaid')s.paidV=t.value;
   else if(t.classList.contains('cmr1')){const r=s.rows[+t.dataset.ri];let v=t.value;
     if(r.mode==='unit'){const dg=v.replace(/\D/g,'');v=dg?(+dg).toLocaleString('vi-VN'):''}
     else{v=v.replace(/[^\d,.]/g,'');if(cmNum(v,'pct')>=100&&parseFloat(v.replace(',','.'))>100)v='100'}
