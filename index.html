@@ -565,6 +565,7 @@ button.ks.on{background:var(--acl);border-color:var(--ac)}
 </style>
 <style id="pgprint"></style>
 <style id="cmcss">
+@media(max-width:700px){.paybtn{display:none}}
 .card.hasres,.card:has(.res){overflow:visible!important}
 .res{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 body[data-tab=comm] main::before{content:"Hoa hồng nhà thầu"}
@@ -872,7 +873,7 @@ function upd(){
   if(!$('#sub'))return;
   const o=O(),t=totals(),pd=Number(o.paid)||0,has=o.lines.length>0,short=o.paid!==''&&pd<t.total;
   $('#cnt').textContent='('+o.lines.length+')';
-  $('#sub').textContent=money(t.sub);if($('#vatv'))$('#vatv').textContent=money(t.vat);$('#tot').textContent=money(t.total);if($('#mtot'))$('#mtot').textContent=money(t.total);
+  $('#sub').textContent=money(t.sub);if($('#vatv'))$('#vatv').textContent=money(t.vat);$('#tot').textContent=money(t.total);if($('#mtot'))$('#mtot').textContent=money(t.total);{const mb=$('#mbar .pri');if(mb)mb.textContent=O().edit?'Lưu thay đổi':'Thanh toán'}
   $('#cl').textContent=short?(o.cid?'Ghi nợ':'Còn thiếu'):'Tiền thối';
   $('#chg').textContent=!has||o.paid===''?'—':money(short?t.total-pd:pd-t.total);
   const ups=[...new Set([t.total,...[10000,50000,100000,500000].map(x=>Math.ceil(t.total/x)*x)])].filter(x=>x>=t.total&&x>0).slice(0,5);
@@ -3160,7 +3161,7 @@ document.addEventListener('click',e=>{
   else if(d.quick)setPaid(d.quick);
   else if('clear' in d)clearOrder();
   else if('pay' in d)payS();
-  else if('gopay' in d)$('#panel').scrollIntoView({behavior:'smooth',block:'start'});
+  else if('gopay' in d)payS();
   else if('toggleadd' in d){editing=null;cloneFrom=null;openProdForm()}
   else if('pclose' in d)closeProdForm()
   else if('pmgtog' in d){pMg=!pMg;$('#pmg').hidden=!pMg;b.classList.toggle('on',pMg)}
