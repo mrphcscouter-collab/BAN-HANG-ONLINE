@@ -565,6 +565,8 @@ button.ks.on{background:var(--acl);border-color:var(--ac)}
 </style>
 <style id="pgprint"></style>
 <style id="cmcss">
+.card.hasres,.card:has(.res){overflow:visible!important}
+.res{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 body[data-tab=comm] main::before{content:"Hoa hồng nhà thầu"}
 nav button[data-tab=comm]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 5 5 19'/%3E%3Ccircle cx='7' cy='7' r='2.4'/%3E%3Ccircle cx='17' cy='17' r='2.4'/%3E%3C/svg%3E")}
 .cmtop{display:flex;gap:8px;flex-wrap:wrap}.cmtop button{margin:0}
@@ -773,15 +775,15 @@ function totals(){
   const o=O(),sub=Math.round(o.lines.reduce((s,i)=>s+uprice(i)*i.qty,0)),d=discOf(o,sub),fee=o.ship?Math.max(0,+o.fee||0):0;
   const rate=o.edit&&o.vatp?o.vatp:db.vat,vat=o.vat&&rate>0?Math.round((sub-d)*rate/100):0;return{sub,d,fee,vat,rate,total:sub-d+vat+fee};
 }
-function matches(){const k=nz(q);return db.products.filter(p=>p.status!=='off'&&inCat(p,cat)&&(!k||nz(ptext(p)).includes(k)))}
+function matches(){return pFind(db.products.filter(p=>p.status!=='off'&&inCat(p,cat)),q)}
 function sell(){
   $('#main').innerHTML=`<div class="otabs" id="otabs"></div><div class="pos"><section class="card lc"><div class="sb"><select id="cs"><option value="">Tất cả danh mục</option>${catOpts(cat)}</select><div class="sw"><input id="q" placeholder="Quét mã vạch hoặc gõ tên / mã hàng…   (F2)" autocomplete="off"><div id="res" class="res" hidden></div></div></div><div id="lines"></div></section><aside class="card pp" id="panel"></aside></div><div id="mbar"><span>Tổng cộng <b id="mtot"></b></span><button class="pri" data-gopay>Thanh toán</button></div><p class="keys"><small><kbd>F2</kbd> tìm hàng &nbsp; <kbd>F4</kbd> hóa đơn mới &nbsp; <kbd>F8</kbd> chế độ tập trung &nbsp; <kbd>F9</kbd> thanh toán &nbsp; <kbd>Enter</kbd> thêm hàng đang chọn (quét mã vạch tự thêm đúng mã); <kbd>Enter</kbd> khi ô tìm trống: nhảy tới ô “Khách thanh toán”.</small></p>`;
   const qi=$('#q'),res=$('#res');qi.value=q;
   qi.oninput=()=>{q=qi.value;hi=0;showRes()};
-  qi.onfocus=()=>showRes();
+  qi.onfocus=()=>{showRes();resFocus(qi,res)};
   qi.onblur=()=>setTimeout(()=>{res.hidden=true},120);
   qi.onkeydown=e=>{
-    const L=matches().slice(0,8);
+    const L=matches().slice(0,RESN);
     if(e.key==='ArrowDown'){hi=Math.min(hi+1,L.length-1);showRes();e.preventDefault()}
     else if(e.key==='ArrowUp'){hi=Math.max(hi-1,0);showRes();e.preventDefault()}
     else if(e.key==='Enter'){if(!q.trim()){if(O().lines.length&&$('#paid')){$('#paid').focus();$('#paid').select()}return}const k=q.trim().toLowerCase(),ex=k&&db.products.find(p=>p.status!=='off'&&[p.code,p.barcode].some(c=>c&&String(c).toLowerCase()===k)),p=ex||L[hi];if(p)pick(p.id)}
@@ -794,7 +796,7 @@ function sell(){
 function refresh(){drawTabs();drawPanel();drawLines()}
 function showRes(){
   const box=$('#res');if(!box)return;
-  const L=matches().slice(0,8);box.hidden=false;
+  const L=matches().slice(0,RESN);box.hidden=false;
   box.innerHTML=L.map((p,j)=>`<div class="ri ${j===hi?'on':''}" data-r="${p.id}"><span class="cd">${esc(p.code||'')}</span><div><b>${esc(p.name)}</b><small>${esc(pdesc(p))}</small></div><span>${money(pr(p))}/${esc(p.unit)}</span><small class="${p.stock<=0?'low':''}">${p.stock>0?'Tồn '+esc(stk(p)):'Hết hàng'}</small></div>`).join('')||'<div class="ri"><span></span><small>Không có sản phẩm phù hợp.</small></div>';
 }
 function pick(id){add(id);q='';$('#q').value='';hi=0;showRes()}
@@ -1018,9 +1020,9 @@ function products(){
   pChips();drawAF();drawPL();
 }
 function drawPL(){
-  const k=nz(pSearch),L=db.products.filter(p=>inCat(p,fc)&&attrOK(p)&&(!k||nz(ptext(p)).includes(k))&&stOK(p,pSt));
+  const k=nz(pSearch),L=pFind(db.products.filter(p=>inCat(p,fc)&&attrOK(p)&&stOK(p,pSt)),pSearch);
   const cmp={az:(a,b)=>a.name.localeCompare(b.name,'vi'),low:(a,b)=>a.stock-b.stock||a.name.localeCompare(b.name,'vi'),hi:(a,b)=>b.price-a.price||a.name.localeCompare(b.name,'vi'),new:(a,b)=>(b.created||0)-(a.created||0)}[pSort]||0;
-  L.sort(cmp);
+  if(!k)L.sort(cmp); /* đang tìm kiếm thì xếp theo độ phù hợp */
   const sh=L.slice(0,pLim);
   $('#plist').innerHTML=`<div class="pgrid">${sh.map(p=>{
     const lo=p.stock<=(p.min||5),off=p.status==='off',sub=[p.code,p.brand].filter(Boolean).join(' · ');
@@ -1739,6 +1741,77 @@ function csv(){
 /* ---------- Kho hàng: tồn kho, kiểm kê, sổ kho ---------- */
 const cusLab=c=>c?c.name+(c.phone?' - '+c.phone:''):'';
 const nz=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+/* ===== Tìm sản phẩm gần đúng =====
+   - bỏ dấu, không phân biệt hoa thường; không cần đúng thứ tự từ (mọi từ gõ vào đều phải có trong sản phẩm)
+   - khớp một phần của từ (gõ "gach" ra "Gạch men"), khớp mã / thương hiệu / quy cách / nhóm hàng / ghi chú
+   - chịu lỗi gõ nhẹ (thiếu, thừa, sai, đảo chữ), gõ liền không cách ("gach50x50")
+   - xếp kết quả theo độ phù hợp: tên khớp đúng trước, khớp gần đúng sau */
+const psC=new Map(),RESN=30;
+const psTokens=q=>nz(q).replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean);
+function psInfo(p){
+  const t=ptext(p)+' '+(p.cat||'')+' '+(p.note||''),c=psC.get(p.id);if(c&&c.t===t)return c;
+  const nm=nz(p.name||'').replace(/[^a-z0-9]+/g,' ').trim(),h=nz(t).replace(/[^a-z0-9]+/g,' ').trim();
+  const r={t,nm,h,nw:nm.split(' ').filter(Boolean),hw:[...new Set(h.split(' ').filter(Boolean))],hc:h.replace(/ /g,''),nc:nm.replace(/ /g,'')};
+  psC.set(p.id,r);return r;
+}
+function psDist(a,b){ /* khoảng cách sửa chữ (có tính đảo 2 chữ liền nhau là 1 lỗi) */
+  const n=a.length,m=b.length;if(Math.abs(n-m)>2)return 9;
+  const d=[];for(let i=0;i<=n;i++){d[i]=[i];for(let j=1;j<=m;j++)d[i][j]=i?0:j}
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}
+  return d[n][m];
+}
+function psTok(t,c){ /* điểm của một từ khóa với một sản phẩm, 0 nếu không khớp */
+  if(c.nw.includes(t))return 100;
+  if(c.nw.some(w=>w.startsWith(t)))return 85;
+  if(c.nm.includes(t))return 70;
+  if(c.hw.includes(t))return 55;
+  if(c.hw.some(w=>w.startsWith(t)))return 48;
+  if(c.h.includes(t))return 40;
+  if(t.length>=3&&(c.hc.includes(t)))return 30;
+  if(t.length>=4){
+    if(t.length===4){const a=[...t].sort().join('');return c.hw.some(w=>(w.length===4&&w!==t&&[...w].sort().join('')===a)||(Math.abs(w.length-4)===1&&psDist(t,w)===1))?20:0} /* từ ngắn: chỉ chấp nhận gõ đảo chữ, thừa hoặc thiếu 1 chữ */
+    const lim=t.length>=8?2:1;let best=0;
+    for(const w of c.hw){if(Math.abs(w.length-t.length)<=2&&psDist(t,w)<=lim){best=22;break}
+      if(w.length>t.length&&psDist(t,w.slice(0,t.length))<=1)best=Math.max(best,16)}
+    if(best)return best}
+  const parts=t.match(/\d+|[a-z]+/g); /* "1l" -> "1" + "l", "5lit" -> "5" + "lit" */
+  if(parts&&parts.length>1&&parts.every(x=>c.h.includes(x)))return 25;
+  return 0;
+}
+function psScore(p,k,qs){
+  if(!k.length)return 1;
+  const c=psInfo(p);let sum=0;
+  for(const t of k){const s=psTok(t,c);if(!s)return 0;sum+=s}
+  const all=k.join(' '),code=nz(p.code||''),bc=nz(p.barcode||'');
+  if(code&&code===nz(qs).trim()||bc&&bc===nz(qs).trim())sum+=300;
+  if(k.length>1&&c.nm.includes(all))sum+=60;
+  if(c.nm.startsWith(k[0]))sum+=25;
+  return sum;
+}
+function pFind(list,qs,rank){
+  const k=psTokens(qs);if(!k.length)return list;
+  const out=[];list.forEach(p=>{const s=psScore(p,k,qs);if(s>0)out.push([s,p])});
+  if(rank!==false)out.sort((a,b)=>b[0]-a[0]);
+  return out.map(x=>x[1]);
+}
+const psMatch=(p,qs)=>{const k=psTokens(qs);return !k.length||psScore(p,k,qs)>0};
+/* điện thoại: giới hạn chiều cao danh sách kết quả theo vùng đang nhìn thấy (trừ bàn phím và thanh dưới) để luôn vuốt tới được dòng cuối */
+function fitRes(box,inp){
+  if(!box||box.hidden||!inp)return;
+  if(innerWidth>700){box.style.maxHeight='';return}
+  const vv=window.visualViewport,vh=vv?vv.height:innerHeight,top0=vv?vv.offsetTop:0;let lim=top0+vh;
+  if(!(vv&&innerHeight-vv.height>120))['nav','#mbar'].forEach(q=>{const e=document.querySelector(q);if(e&&getComputedStyle(e).display!=='none'){const r=e.getBoundingClientRect();if(r.height&&r.top>0&&r.top<lim)lim=r.top}});
+  const r=inp.getBoundingClientRect();box.style.maxHeight=Math.max(140,Math.floor(lim-r.bottom-12))+'px';
+}
+{const f=()=>{fitRes(document.querySelector('#res'),document.querySelector('#q'));fitRes(document.querySelector('#ires'),document.querySelector('#iq'))};
+ if(window.visualViewport){visualViewport.addEventListener('resize',f);visualViewport.addEventListener('scroll',f)}
+ addEventListener('scroll',f,{passive:true});addEventListener('resize',f)}
+function resFocus(inp,box){ /* điện thoại: đưa ô tìm kiếm lên gần đầu màn hình để danh sách có nhiều chỗ nhất */
+  if(innerWidth>700)return;
+  setTimeout(()=>{const sb=inp.closest('.sb')||inp,y=sb.getBoundingClientRect().top+scrollY-84;scrollTo({top:Math.max(0,y),behavior:'smooth'});setTimeout(()=>fitRes(box,inp),350)},280);
+}
 let suMode=(()=>{try{return localStorage.getItem('bh_sumode')||''}catch(e){return ''}})(),suMap=(()=>{try{return JSON.parse(localStorage.getItem('bh_su')||'{}')}catch(e){return {}}})(),kt='ov',sq='',sf='',sc2='',card=null,lgType='',kkOpen=null,kkQ='',kkF='',PG={};
 const ADJ=['Điều chỉnh','Hỏng/vỡ','Hao hụt','Mất hàng','Xuất dùng nội bộ','Khác'],KKR=['Hỏng/vỡ','Hao hụt','Mất hàng','Xuất chưa ghi nhận','Nhập chưa ghi nhận','Khác'];
 const stOK=(p,t)=>!t||(t==='off'?p.status==='off':p.status!=='off'&&(t==='in'?p.stock>0:t==='low'?p.stock>0&&p.stock<=(p.min||5):t==='out'?p.stock===0:t==='neg'?p.stock<0:true));
@@ -1801,7 +1874,7 @@ function kOv(){
   kSync();drawSL();
 }
 function drawSL(){
-  const k=nz(sq),L=db.products.filter(p=>inCat(p,sc2)&&(!k||nz(ptext(p)).includes(k))&&(!sw||whQty(p,sw)!==0)&&stOK(p,sf)).sort((a,b)=>a.name.localeCompare(b.name,'vi')),sh=L.slice(0,kLim);
+  const k=nz(sq),L1=db.products.filter(p=>inCat(p,sc2)&&(!sw||whQty(p,sw)!==0)&&stOK(p,sf)),L=k?pFind(L1,sq):L1.sort((a,b)=>a.name.localeCompare(b.name,'vi')),sh=L.slice(0,kLim);
   const suI=p=>{const ur=urates(p);if(suMap[p.id]!=null&&ur[suMap[p.id]])return suMap[p.id];if(suMode==='big'||suMode==='small'){let b=0;ur.forEach((u,x)=>{if(suMode==='big'?u.rate>ur[b].rate:u.rate<ur[b].rate)b=x});return b}return 0};
   $('#slist').innerHTML=`<div class="pgrid">${sh.map(p=>{const ur=urates(p),x=suI(p),q=sw?whQty(p,sw):p.stock,lo=p.stock<=(p.min||5),sub=[p.code,pdesc(p)].filter(Boolean).join(' · '),extra=[(p.box||(p.subs||[]).length)?hint(p,q).slice(2):'',multiWh()&&p.stock?allocTxt(p):''].filter(Boolean).join(' · ');
    return `<div class="ic pc ${p.status==='off'?'void':''}"><div class="ivr2"><div class="ivl2"><b class="pnm">${esc(p.name)}${p.status==='off'?' <span class="tag">Ngừng bán</span>':''}</b>${sub?`<span class="im">${esc(sub)}</span>`:''}</div><div class="ppr"><b class="itot ${lo?'low':''}" style="${lo?'':'color:var(--ink)'}">${rdp(q/ur[x].rate)}</b>${ur.length>1?`<select class="su" data-id="${p.id}">${ur.map((u,j)=>`<option value="${j}" ${j===x?'selected':''}>${esc(u.name)}</option>`).join('')}</select>`:`<span class="im">${esc(p.unit)}</span>`}</div></div>
@@ -1890,7 +1963,7 @@ const kkProg=s=>{const e=$('#kkp');if(e)e.textContent=s.lines.filter(l=>l.counte
 const sgn=d=>(d>0?'+':'')+d;
 function drawKK(){
   const s=db.counts.find(x=>x.id===kkOpen);if(!s||s.status!=='draft'||!$('#kklist'))return;
-  const k=nz(kkQ),R=s.lines.filter(l=>{const p=prod(l.id);if(!p)return false;if(k&&!nz(ptext(p)).includes(k))return false;return kkF==='todo'?l.counted===null:kkF==='diff'?l.counted!==null&&rd(l.counted-sysQ(p,s))!==0:true});
+  const k=nz(kkQ),R=s.lines.filter(l=>{const p=prod(l.id);if(!p)return false;if(k&&!psMatch(p,kkQ))return false;return kkF==='todo'?l.counted===null:kkF==='diff'?l.counted!==null&&rd(l.counted-sysQ(p,s))!==0:true});
   const sh=R.slice(0,kkLim);
   $('#kklist').innerHTML=`<div class="pgrid">${sh.map(l=>{const p=prod(l.id),sy=sysQ(p,s),has=l.counted!==null,d=has?rd(l.counted-sy):0;return `<div class="ic pc"><div class="ivr2"><div class="ivl2"><b class="pnm">${esc(p.name)}</b><span class="im">${esc([p.code,pdesc(p)].filter(Boolean).join(' · '))}</span></div><div class="ppr"><span class="im">Hệ thống</span><b id="ks_${l.id}">${s.blind&&!has?'—':rd(sy)+' '+esc(p.unit)}</b></div></div>
    <div class="kkr"><label>Thực tế<input class="pi kc" type="number" step="any" min="0" inputmode="decimal" data-k="${l.id}" value="${has?l.counted:''}"></label><div class="kdv"><span class="im">Chênh lệch</span><b class="${d?'low':''}" id="kd_${l.id}">${has?sgn(d):''}</b></div></div>
@@ -2268,8 +2341,8 @@ function impView(){
    sl.onmousedown=ev=>{ev.preventDefault();const it=ev.target.closest('[data-i]');if(it)pickS(ss[+it.dataset.i].id)};}
   $('#isup').onchange=e=>{imp.sid=e.target.value};$('#iwh').onchange=e=>{imp.wid=e.target.value;imp.lid='';impView()};$('#ilc').onchange=e=>{imp.lid=e.target.value};$('#inote').oninput=e=>{imp.note=e.target.value};$('#itime').onchange=e=>{imp.time=e.target.value};{const pe=$('#ipaid');pe.oninput=e=>{const d=pe.value.replace(/\D/g,'');imp.paid=d;pe.value=d?fmtN(+d):'';itot();impPaidChips()};pe.onfocus=()=>pe.select()}
   {const qi=$('#iq'),res=$('#ires');qi.value=iq;
-   qi.oninput=()=>{iq=qi.value;ihi=0;showIRes()};qi.onfocus=()=>showIRes();qi.onblur=()=>setTimeout(()=>{res.hidden=true},120);
-   qi.onkeydown=e=>{const L=imatches().slice(0,8);
+   qi.oninput=()=>{iq=qi.value;ihi=0;showIRes()};qi.onfocus=()=>{showIRes();resFocus(qi,res)};qi.onblur=()=>setTimeout(()=>{res.hidden=true},120);
+   qi.onkeydown=e=>{const L=imatches().slice(0,RESN);
     if(e.key==='ArrowDown'){ihi=Math.min(ihi+1,L.length-1);showIRes();e.preventDefault()}
     else if(e.key==='ArrowUp'){ihi=Math.max(ihi-1,0);showIRes();e.preventDefault()}
     else if(e.key==='Enter'){e.preventDefault();const k=iq.trim().toLowerCase(),ex=k&&db.products.find(p=>[p.code,p.barcode].some(c=>c&&String(c).toLowerCase()===k)),p=ex||L[ihi];if(p)pickImp(p.id)}
@@ -2322,10 +2395,11 @@ function drawImpList(){
 }
 function imMenu(btn,no){const x=db.imports.find(z=>z.no===no);if(!x)return;popMenu(btn,'im'+no,`${x.void?'':`<button data-iedit="${no}">Sửa phiếu nhập</button><button class="dg" data-ivoid="${no}">Hủy phiếu nhập</button>`}<button class="dg" data-idel="${no}">Xóa hẳn khỏi lịch sử</button>`)}
 let iq='',icat='',ihi=0;
-const imatches=()=>{const k=nz(iq);return db.products.filter(p=>inCat(p,icat)&&(!k||nz(ptext(p)).includes(k)))};
+const imatches=()=>pFind(db.products.filter(p=>inCat(p,icat)),iq);
 function showIRes(){
-  const box=$('#ires');if(!box)return;const L=imatches().slice(0,8);box.hidden=false;
+  const box=$('#ires');if(!box)return;const L=imatches().slice(0,RESN);box.hidden=false;{const cd=box.closest('.card');if(cd)cd.classList.add('hasres')}
   box.innerHTML=L.map((p,j)=>`<div class="ri ${j===ihi?'on':''}" data-r="${p.id}"><span class="cd">${esc(p.code||'')}</span><div><b>${esc(p.name)}</b><small>${esc(pdesc(p))}${p.status==='off'?' (ngừng bán)':''}</small></div><span>vốn ${money(p.cost||0)}/${esc(p.unit)}</span><small class="${p.stock<=0?'low':''}">${p.stock>0?'Tồn '+esc(stk(p)):'Hết hàng'}</small></div>`).join('')||'<div class="ri"><span></span><small>Không có sản phẩm phù hợp. Thêm sản phẩm ở thẻ Sản phẩm trước.</small></div>';
+  fitRes(box,$('#iq'));{const on=box.querySelector('.ri.on');if(ihi>0&&on)on.scrollIntoView({block:'nearest'})}
 }
 function pickImp(id){
   const p=prod(id);if(!p)return;
@@ -3369,7 +3443,7 @@ function labelDlg(ids){
   document.body.appendChild(el);const q=el.querySelector('#lq');q.oninput=lbList;lbList();
   el.querySelector('#ll').oninput=e=>{const i=e.target.dataset.lq;if(i){lbX[i]=Math.max(0,Math.floor(+e.target.value||0));lbSum()}};
 }
-function lbList(){const k=nz(document.querySelector('#lq').value),sel=Object.keys(lbX).filter(i=>lbX[i]>0),L=db.products.filter(p=>sel.includes(p.id)||(!k?false:nz(ptext(p)).includes(k))).slice(0,60);
+function lbList(){const k=nz(document.querySelector('#lq').value),sel=Object.keys(lbX).filter(i=>lbX[i]>0),L=db.products.filter(p=>sel.includes(p.id)||(!k?false:psMatch(p,document.querySelector('#lq').value))).slice(0,60);
   document.querySelector('#ll').innerHTML=L.map(p=>`<div class="lbr">${th(p.id,false)||'<span class="th ph"></span>'}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b><br><small>${esc(pcode(p)||'Chưa có mã, sẽ tự tạo khi in')}</small></div><input type="number" min="0" data-lq="${p.id}" value="${lbX[p.id]||0}" style="width:70px"></div>`).join('')||`<div class="empty">Gõ tên hoặc mã sản phẩm để chọn. Nhập số tem cần in cho từng sản phẩm.</div>`;lbSum()}
 function lbSum(){const n=Object.values(lbX).reduce((a,b)=>a+b,0);document.querySelector('#lsum').textContent=n?`Sẽ in ${n} tem.`:'Chưa chọn sản phẩm nào.'}
 function labelPrint(){
@@ -3403,8 +3477,8 @@ function labelPrint(){
 .zm{position:fixed;inset:0;z-index:350;background:rgba(0,0,0,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;color:#fff;font-weight:600;text-align:center}.zm img{width:min(92vw,520px);height:auto;max-height:70vh;object-fit:contain;border-radius:12px;background:#fff;image-rendering:auto}
 .lbr{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.sbtn{flex:none;margin:0!important;min-height:40px;padding:0 14px!important}`;document.head.appendChild(s)}
 /* nhãn nhỏ cho ô kết quả tìm kiếm: gói tên + ảnh */
-showRes=function(){const box=$('#res');if(!box)return;const L=matches().slice(0,8);box.hidden=false;const any=L.some(p=>IMG[imgKey(p.id)]);
-  box.innerHTML=L.map((p,j)=>`<div class="ri ${j===hi?'on':''}" data-r="${p.id}">${any?(th(p.id,false)||'<span class="th ph"></span>'):''}<div class="rm"><b>${esc(p.name)}</b><small>${esc([p.code,pdesc(p)].filter(Boolean).join(' · '))}</small></div><div class="rr"><span class="rpv">${money(pr(p))}/${esc(p.unit)}</span><small class="${p.stock<=0?'low':''}">${p.stock>0?'Tồn '+esc(stk(p)):'Hết hàng'}</small></div></div>`).join('')||'<div class="ri"><small>Không có sản phẩm phù hợp.</small></div>'}
+showRes=function(){const box=$('#res');if(!box)return;const L=matches().slice(0,RESN);box.hidden=false;const any=L.some(p=>IMG[imgKey(p.id)]);
+  box.innerHTML=L.map((p,j)=>`<div class="ri ${j===hi?'on':''}" data-r="${p.id}">${any?(th(p.id,false)||'<span class="th ph"></span>'):''}<div class="rm"><b>${esc(p.name)}</b><small>${esc([p.code,pdesc(p)].filter(Boolean).join(' · '))}</small></div><div class="rr"><span class="rpv">${money(pr(p))}/${esc(p.unit)}</span><small class="${p.stock<=0?'low':''}">${p.stock>0?'Tồn '+esc(stk(p)):'Hết hàng'}</small></div></div>`).join('')||'<div class="ri"><small>Không có sản phẩm phù hợp.</small></div>';fitRes(box,$('#q'));{const on=box.querySelector('.ri.on');if(hi>0&&on)on.scrollIntoView({block:'nearest'})}}
 {const _dl=drawLines;drawLines=function(){_dl();document.querySelectorAll('#lines .lt tr').forEach(tr=>{const e=tr.querySelector('[data-q]'),nm=tr.querySelector('.nm');if(!e||!nm||nm.querySelector('.th'))return;const L=O().lines.find(x=>lid(x)===e.dataset.q);if(L&&IMG[imgKey(L.id)])nm.insertAdjacentHTML('afterbegin',th(L.id))})}}
 {const _dp=drawPL;drawPL=function(){_dp();document.querySelectorAll('#plist .pc').forEach(c=>{const b=c.querySelector('[data-edit]'),r=c.querySelector('.ivr2');if(b&&r&&IMG[imgKey(b.dataset.edit)])r.insertAdjacentHTML('afterbegin',th(b.dataset.edit))})}}
 {const _s=sell;sell=function(){_s();const sw=document.querySelector('.sb .sw');if(sw&&!$('#scbtn'))sw.insertAdjacentHTML('beforeend','<button type="button" class="scin" id="scbtn" data-scansell title="Quét mã bằng camera">📷 Quét</button>')}}
@@ -3428,7 +3502,7 @@ function ipkOpen(){const el=document.createElement('div');el.className='dbm ipk'
   el.innerHTML=`<div class="dbs" role="dialog" style="max-width:520px"><div class="dbh"><div class="dbt1">Chọn sản phẩm có ảnh để dùng chung</div><button type="button" class="ghost pcl" data-ipkx>✕</button></div><div class="dbb"><input id="ipq" type="search" placeholder="Gõ tên hoặc mã sản phẩm…" autocomplete="off" style="margin-bottom:8px"><div id="ipl" style="max-height:50vh;overflow:auto"></div></div></div>`;
   document.body.appendChild(el);const q=el.querySelector('#ipq');q.oninput=ipkList;ipkList();q.focus()}
 function ipkList(){const k=nz($('#ipq').value),seen=new Set(),L=[];
-  db.products.forEach(p=>{const key=ik(p);if(!key||!IMG[key]||(editing&&p.id===editing))return;if(k){if(!nz(ptext(p)).includes(k))return}else{if(seen.has(key))return;seen.add(key)}L.push(p)});
+  db.products.forEach(p=>{const key=ik(p);if(!key||!IMG[key]||(editing&&p.id===editing))return;if(k){if(!psMatch(p,$('#ipq').value))return}else{if(seen.has(key))return;seen.add(key)}L.push(p)});
   $('#ipl').innerHTML=L.slice(0,60).map(p=>`<div class="lbr" data-pickimg="${ik(p)}" style="cursor:pointer">${th(p.id,false)}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b><br><small>${esc(pcode(p))}${sharers(p)?' · '+(sharers(p)+1)+' sản phẩm dùng chung':''}</small></div></div>`).join('')||'<div class="empty">Chưa có sản phẩm nào có ảnh.</div>'}
 {const _o=openProdForm;openProdForm=function(){pImg=undefined;pShare=undefined;pAll=false;_o();const b=document.querySelector('.pfm .dbb');if(!b)return;
   const e=editing?prod(editing):null,cs=!e&&cloneFrom?prod(cloneFrom):null;if(cs&&ik(cs)&&IMG[ik(cs)])pShare=ik(cs);
