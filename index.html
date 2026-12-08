@@ -565,6 +565,10 @@ button.ks.on{background:var(--acl);border-color:var(--ac)}
 </style>
 <style id="pgprint"></style>
 <style id="cmcss">
+#ifees{margin-top:12px;background:var(--bg);border-radius:14px;padding:10px 12px}
+#ifees .ifh b{display:block}#ifees .ifh small{color:var(--mute)}
+.ifr{display:flex;gap:8px;align-items:center;margin-top:8px}.ifl{flex:1;min-width:0;margin:0!important}.ifa{width:132px!important;margin:0!important;text-align:right}
+.ifq{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.ifq button{margin:0;padding:7px 12px;min-height:36px;border:0;border-radius:999px;background:rgba(15,118,110,.1);color:var(--ac);font-weight:600}
 @media(max-width:700px){.paybtn{display:none}}
 .card.hasres,.card:has(.res){overflow:visible!important}
 .res{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -961,7 +965,7 @@ function printImport(no){
     parties:[['Nhà cung cấp',esc(x.sname||'—')],s2.phone&&['Điện thoại',esc(s2.phone)],s2.addr&&['Địa chỉ',esc(s2.addr)],['Nhập vào kho',esc(whName(x.wid||db.defWh)+(x.lid?' / '+locName(x.lid):''))],x.edited&&['Đã sửa lúc',fmtT(x.edited)]].filter(Boolean),
     cols:[['Mã hàng','left','18mm'],['Tên hàng'],['ĐVT','center','14mm'],['SL','right','16mm'],['Giá nhập','right','26mm'],['Thành tiền','right','28mm']],
     rows:x.items.map(i=>{const l=ln(i,'cost');return{c:[esc((prod(i.id)||{}).code||''),`<b>${esc(i.name)}</b>`,esc(l.u),String(l.q),money(l.pr),money(Math.round(i.qty*i.cost))],k:[`${esc(i.name)}<br>${l.q} ${esc(l.u)} × ${money(l.pr)}`,money(Math.round(i.qty*i.cost))]}}),
-    sums:[['TỔNG TIỀN NHẬP',money(x.total),1],x.debt&&['Đã thanh toán',money(x.paid||0)],x.debt&&['Còn nợ nhà cung cấp',money(x.debt)]].filter(Boolean),words:x.total,note:x.note,sign:['Người giao hàng','Thủ kho','Người lập phiếu'],foot:' '});
+    sums:[...((x.fees||[]).length?[['Cộng tiền hàng',money(Math.round(x.items.reduce((t,i)=>t+i.qty*i.cost,0)))],...x.fees.map(f=>[esc(f.label),money(f.amt)])]:[]),['TỔNG TIỀN NHẬP',money(x.total),1],x.debt&&['Đã thanh toán',money(x.paid||0)],x.debt&&['Còn nợ nhà cung cấp',money(x.debt)]].filter(Boolean),words:x.total,note:x.note,sign:['Người giao hàng','Thủ kho','Người lập phiếu'],foot:' '});
 }
 function printReturn(no){
   const x=db.returns.find(z=>z.no===no);if(!x)return;const v=db.invoices.find(z=>z.no===x.inv)||{},cu=db.customers.find(z=>z.id===v.cid)||{},ph=v.cphone||cu.phone||'',gt=Math.round(x.items.reduce((t,i)=>t+i.qty*i.price,0));
@@ -2306,7 +2310,8 @@ function delSup(id){
 }
 
 /* ---------- Nhập hàng ---------- */
-const itot=()=>{const t=imp.lines.reduce((s,l)=>s+l.qty*l.cost,0);$('#itot').textContent=money(t);const pd=imp.paid===''||imp.paid==null?t:Math.max(0,+imp.paid||0),e=$('#idebt');if(e)e.textContent=pd<t?'Còn nợ nhà cung cấp: '+money(Math.round(t-pd)):''};
+const impGoods=()=>imp.lines.reduce((s,l)=>s+l.qty*l.cost,0),impFeeSum=()=>(imp.fees||[]).reduce((s,f)=>s+(+f.amt||0),0);
+const itot=()=>{const g=impGoods(),f=impFeeSum(),t=g+f;$('#itot').textContent=money(t);{const a=$('#igr'),b=$('#ifr');if(a&&b){a.style.display=b.style.display=f?'':'none';$('#igoods').textContent=money(g);$('#ifeet').textContent=money(f)}}const pd=imp.paid===''||imp.paid==null?t:Math.max(0,+imp.paid||0),e=$('#idebt');if(e)e.textContent=pd<t?'Còn nợ nhà cung cấp: '+money(Math.round(t-pd)):''};
 function impView(){
   const L=db.imports.filter(x=>!impF||x.sid===impF),so=db.suppliers.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
   const advTxt=whName(imp.wid||db.defWh)+(imp.lid?' / '+locName(imp.lid):'')+' · '+(imp.time?imp.time.replace('T',' '):'Bây giờ');
@@ -2314,11 +2319,14 @@ function impView(){
   <div style="display:flex;gap:8px;align-items:flex-end"><div class="clab" style="margin:0;flex:1;min-width:0">Nhà cung cấp<div class="cbox"><input id="isq" type="search" autocomplete="off" placeholder="Chọn nhà cung cấp (không bắt buộc)"><div id="isl" class="cl" hidden></div></div></div><button class="ghost" data-inewsup style="flex:none;margin:0 0 0 0;white-space:nowrap;min-height:44px">+ NCC</button></div><select id="isup" hidden><option value="">Không chọn</option>${so}</select>
   <div class="sb" style="margin-top:12px"><select id="ics"><option value="">Tất cả danh mục</option>${catOpts(icat)}</select><div class="sw"><input id="iq" placeholder="Tìm hàng để thêm vào phiếu: tên, mã, thương hiệu…" autocomplete="off"><div id="ires" class="res" hidden></div></div></div>
   <div id="ilines"></div>
+  <div id="ifees"></div>
   <button type="button" class="ghost iadv" data-iadv>⚙ Tùy chọn · ${esc(advTxt)} ${impAdv?'▴':'▾'}</button>
   <div id="iadvp" ${impAdv?'':'hidden'}><div class="form" style="grid-template-columns:1fr 1fr;margin-top:10px"><label>Kho nhập hàng<select id="iwh">${whOpts(imp.wid||db.defWh)}</select></label><label>Vị trí / kệ<select id="ilc">${locOpts(imp.wid||db.defWh,imp.lid)}</select></label></div>
   <label style="margin-top:10px;max-width:280px">Thời gian nhập${imp.edit?'':' <small>(để trống = bây giờ)</small>'}<input type="datetime-local" id="itime" value="${esc(imp.time||'')}" max="${toLocal(Date.now())}"></label>
-  <label class="chk"><input type="checkbox" id="icost" checked>Cập nhật giá vốn (bình quân gia quyền)</label></div>
+  <label class="chk"><input type="checkbox" id="icost" checked>Cập nhật giá vốn (bình quân gia quyền)</label>
+  <label class="chk"><input type="checkbox" id="ifalloc" checked>Tính chi phí phát sinh vào giá vốn hàng (chia theo giá trị từng dòng)</label></div>
   <label style="margin-top:12px">Ghi chú phiếu nhập<input id="inote"></label>
+  <div class="row" id="igr" style="display:none"><span>Cộng tiền hàng</span><span id="igoods"></span></div><div class="row" id="ifr" style="display:none"><span>Chi phí phát sinh (chành, vận chuyển…)</span><span id="ifeet"></span></div>
   <div class="row big"><span>Tổng tiền nhập</span><span id="itot"></span></div>
   <div class="row"><span>Đã trả nhà cung cấp</span><input id="ipaid" class="ri2" inputmode="numeric" autocomplete="off" placeholder="Trả đủ" value="${imp.paid===''||imp.paid==null?'':fmtN(+imp.paid)}"></div>
   <div class="quick" id="ipq" style="justify-content:flex-end;margin:8px 0 0"></div><div id="idebt" class="low" style="text-align:right"></div>
@@ -2351,7 +2359,19 @@ function impView(){
    res.onmousedown=e=>{e.preventDefault();const r=e.target.closest('[data-r]');if(r)pickImp(r.dataset.r)};
    $('#ics').onchange=e=>{icat=e.target.value;ihi=0;showIRes();qi.focus()}}
   $('#imq').oninput=e=>{impQ=e.target.value;impN=20;drawImpList()};
-  impChips();drawImpList();drawI();impPaidChips();
+  impChips();drawImpList();drawI();drawFees();impPaidChips();
+  $('#ifalloc').checked=imp.feeAlloc!==false;$('#ifalloc').onchange=e=>{imp.feeAlloc=e.target.checked};
+}
+const IMPFEES=['Phí ra chành','Phí vận chuyển'];
+function drawFees(){
+  const e=$('#ifees');if(!e)return;const F=imp.fees=imp.fees||[];
+  e.innerHTML=`<div class="ifh"><b>Chi phí phát sinh từ nhà cung cấp</b><small>Phí ra chành, vận chuyển… được cộng vào toa để khớp với toa của nhà cung cấp.</small></div>${F.map((f,k)=>`<div class="ifr"><input class="ifl" data-f="${k}" value="${esc(f.label)}" placeholder="Tên khoản phí" autocomplete="off"><input class="ifa" data-f="${k}" inputmode="numeric" autocomplete="off" placeholder="Số tiền" value="${f.amt?fmtN(f.amt):''}"><button type="button" class="x" data-ifrm="${k}" aria-label="Xóa khoản phí">×</button></div>`).join('')}<div class="ifq">${IMPFEES.map(n=>`<button type="button" data-ifadd="${esc(n)}">+ ${esc(n)}</button>`).join('')}<button type="button" data-ifadd="">+ Khoản khác</button></div>`;
+  e.querySelectorAll('.ifl').forEach(el=>el.oninput=()=>{F[+el.dataset.f].label=el.value});
+  e.querySelectorAll('.ifa').forEach(el=>{el.oninput=()=>{const d=el.value.replace(/\D/g,'');F[+el.dataset.f].amt=+d||0;el.value=d?fmtN(+d):'';itot()};el.onfocus=()=>el.select()});
+  e.querySelectorAll('[data-ifrm]').forEach(b=>b.onclick=()=>{F.splice(+b.dataset.ifrm,1);drawFees();itot()});
+  e.querySelectorAll('[data-ifadd]').forEach(b=>b.onclick=()=>{const n=b.dataset.ifadd,ex=n?F.findIndex(f=>f.label===n):-1;
+    if(ex>=0){const el=e.querySelector('.ifa[data-f="'+ex+'"]');if(el)el.focus();return}
+    F.push({label:n,amt:0});drawFees();const k=F.length-1,el=e.querySelector((n?'.ifa':'.ifl')+'[data-f="'+k+'"]');if(el)el.focus()});
 }
 function drawI(){
   $('#ilines').innerHTML=imp.lines.length?`<div class="ill">${imp.lines.map((l,k)=>{const p=prod(l.id),ur=urates(p),r=(ur[l.u||0]||ur[0]).rate;return `<div class="il"><div class="ilh"><div class="iln"><b>${esc(p.name)}</b><small>Tồn ${rd(p.stock)} ${esc(p.unit)} · vốn hiện tại ${money(p.cost)}</small></div><button class="x" data-irm="${k}" aria-label="Xóa dòng">×</button></div>
@@ -2379,9 +2399,9 @@ function impCard(x){
   const tm=new Date(x.time).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',hour12:false}),
    tags=[x.void?'<span class="tag">Đã hủy</span>':'',!x.void&&debtRem(x)>0?'<span class="tag dbt">Còn nợ '+money(debtRem(x))+'</span>':(!x.void&&x.debtPaid>0?'<span class="tag ok">Đã trả đủ nợ</span>':''),x.edited?'<span class="tag ed">Đã sửa</span>':''].filter(Boolean).join('');
   return `<div class="ic ${x.void?'void':''}"><div class="ih"><span><b class="ino">${x.no}</b> <span class="im">· ${tm}</span></span><b class="itot">${money(x.total)}</b></div>
-   <div class="ivr2"><div class="ivl2"><div class="ics">${x.sname?'<b>'+esc(x.sname)+'</b>':'Không chọn nhà cung cấp'}</div>${tags?`<div class="itg">${tags}</div>`:''}<div class="ivt">${x.items.length} mặt hàng</div></div>
+   <div class="ivr2"><div class="ivl2"><div class="ics">${x.sname?'<b>'+esc(x.sname)+'</b>':'Không chọn nhà cung cấp'}</div>${tags?`<div class="itg">${tags}</div>`:''}<div class="ivt">${x.items.length} mặt hàng${(x.fees||[]).length?' · chi phí '+money(x.fees.reduce((t,f)=>t+f.amt,0)):''}</div></div>
    <div class="iva"><button class="ghost" data-iprint="${x.no}">In</button><button class="ghost pmb" data-immenu="${x.no}" title="Thêm" aria-label="Thêm">⋯</button></div></div>
-   <div class="iex"><div class="iit">${x.items.map(i=>{const l=ln(i,'cost');return `<div><span>${esc(i.name)} <small class="low">${money(l.pr)}</small></span><b>×${l.q}${i.un?' '+esc(i.un):''}</b></div>`}).join('')}</div><div class="im">${fmtT(x.time)} · ${esc(whName(x.wid||db.defWh))}${x.lid?' / '+esc(locName(x.lid)):''}</div>${x.note?`<div class="im">Ghi chú: ${esc(x.note)}</div>`:''}</div></div>`;
+   <div class="iex"><div class="iit">${x.items.map(i=>{const l=ln(i,'cost');return `<div><span>${esc(i.name)} <small class="low">${money(l.pr)}</small></span><b>×${l.q}${i.un?' '+esc(i.un):''}</b></div>`}).join('')}${(x.fees||[]).map(f=>`<div><span><i>${esc(f.label)}</i></span><b>${money(f.amt)}</b></div>`).join('')}</div><div class="im">${fmtT(x.time)} · ${esc(whName(x.wid||db.defWh))}${x.lid?' / '+esc(locName(x.lid)):''}</div>${x.note?`<div class="im">Ghi chú: ${esc(x.note)}</div>`:''}</div></div>`;
 }
 function drawImpList(){
   const el=$('#implist');if(!el)return;
@@ -2415,7 +2435,8 @@ function saveImp(){
   const old=imp.edit?db.imports.find(x=>x.no===imp.edit):null;
   if(imp.edit&&(!old||old.void)){imp={sid:'',note:'',lines:[]};impView();return alert('Phiếu nhập gốc không còn hoặc đã bị hủy nên không lưu được.')}
   const T=timeIn(imp.time,old?old.time:Date.now());if(T.err)return alert(T.err);
-  const tot=L.reduce((t,l)=>t+l.qty*l.cost,0),pd=imp.paid===''||imp.paid==null?tot:Math.max(0,+imp.paid||0);
+  const fees=(imp.fees||[]).map(f=>({label:String(f.label||'').trim()||'Chi phí khác',amt:Math.round(+f.amt||0)})).filter(f=>f.amt>0),goods=L.reduce((t,l)=>t+l.qty*l.cost,0),feeSum=fees.reduce((t,f)=>t+f.amt,0),tot=goods+feeSum,pd=imp.paid===''||imp.paid==null?tot:Math.max(0,+imp.paid||0);
+  const fk=(upc&&imp.feeAlloc!==false&&goods>0&&feeSum>0)?1+feeSum/goods:1; /* hệ số chia chi phí phát sinh vào giá vốn */
   if(pd>tot+0.5)return alert('Số tiền đã trả không được lớn hơn tổng tiền nhập.');
   if(pd<tot-0.5&&!s)return alert('Còn nợ nhà cung cấp thì phải chọn nhà cung cấp.');
   if(old){ /* sửa phiếu: kiểm tra rồi hoàn bản cũ, sổ kho ghi cả hai bước */
@@ -2429,8 +2450,8 @@ function saveImp(){
     old.items.forEach(it=>{const p=prod(it.id);p.stock=rd(p.stock-it.qty);mv(p,'Sửa phiếu nhập (trừ bản cũ)',-it.qty,'',old.no,{alloc:[[bk(old.wid||db.defWh,old.lid||''),-it.qty]]})});
   }
   const no=old?old.no:'PN'+String(db.seqPN++).padStart(4,'0');
-  const items=L.map(l=>{const p=prod(l.id),b=Math.max(0,p.stock);if(upc)p.cost=b+l.qty>0?Math.round((b*(p.cost||0)+l.qty*l.cost)/(b+l.qty)):l.cost;p.stock=rd(p.stock+l.qty);mv(p,old?'Nhập (sau khi sửa phiếu)':'Nhập',l.qty,s?s.name:'',no,{wid:w,lid:lc});const ur=urates(p),uu=ur[l.u||0]||ur[0];return{id:p.id,name:p.name,unit:p.unit,qty:l.qty,cost:l.cost,...(uu.rate!==1?{un:uu.name,uq:rd6(l.qty/uu.rate)}:{})}});
-  const rec={no,time:T.t,sid:s?s.id:'',sname:s?s.name:'',items,total:items.reduce((t,i)=>t+i.qty*i.cost,0),wid:w,lid:lc,note:imp.note.trim(),paid:Math.round(pd),debt:Math.max(0,Math.round(tot-pd))};
+  const items=L.map(l=>{const p=prod(l.id),b=Math.max(0,p.stock);if(upc)p.cost=b+l.qty>0?Math.round((b*(p.cost||0)+l.qty*l.cost*fk)/(b+l.qty)):Math.round(l.cost*fk);p.stock=rd(p.stock+l.qty);mv(p,old?'Nhập (sau khi sửa phiếu)':'Nhập',l.qty,s?s.name:'',no,{wid:w,lid:lc});const ur=urates(p),uu=ur[l.u||0]||ur[0];return{id:p.id,name:p.name,unit:p.unit,qty:l.qty,cost:l.cost,...(uu.rate!==1?{un:uu.name,uq:rd6(l.qty/uu.rate)}:{})}});
+  const rec={no,time:T.t,sid:s?s.id:'',sname:s?s.name:'',items,goods:items.reduce((t,i)=>t+i.qty*i.cost,0),fees,feeAlloc:imp.feeAlloc!==false,total:items.reduce((t,i)=>t+i.qty*i.cost,0)+feeSum,wid:w,lid:lc,note:imp.note.trim(),paid:Math.round(pd),debt:Math.max(0,Math.round(tot-pd))};
   rec.debtPaid=(old&&old.sid===rec.sid&&old.debtPaid>0&&rec.debt>0)?Math.min(old.debtPaid,rec.debt):0; /* giữ phần nợ đã trả */
   if(s&&rec.debt)s.debt=(s.debt||0)+rec.debt-rec.debtPaid;
   if(old)Object.assign(old,rec,{edited:Date.now()});else db.imports.unshift(rec);
@@ -2600,7 +2621,7 @@ function editImport(no){
   const x=db.imports.find(z=>z.no===no);if(!x)return;
   if(x.void)return alert('Phiếu nhập này đã bị hủy nên không sửa được.');
   if(x.items.some(i=>!prod(i.id)))return alert('Phiếu này có sản phẩm đã bị xóa khỏi danh mục nên không sửa được.');
-  imp={sid:x.sid,note:x.note||'',wid:x.wid,lid:x.lid,edit:no,time:toLocal(x.time),paid:x.debt?String(x.paid||0):'',lines:x.items.map(i=>({id:i.id,qty:i.qty,cost:i.cost,u:(()=>{const q=prod(i.id);if(!i.un||!q)return 0;const k=urates(q).findIndex(z=>z.name===i.un);return k>0?k:0})()}))};impView();scrollTo(0,0);
+  imp={sid:x.sid,note:x.note||'',wid:x.wid,lid:x.lid,edit:no,time:toLocal(x.time),paid:x.debt?String(x.paid||0):'',fees:JSON.parse(JSON.stringify(x.fees||[])),feeAlloc:x.feeAlloc!==false,lines:x.items.map(i=>({id:i.id,qty:i.qty,cost:i.cost,u:(()=>{const q=prod(i.id);if(!i.un||!q)return 0;const k=urates(q).findIndex(z=>z.name===i.un);return k>0?k:0})()}))};impView();scrollTo(0,0);
 }
 function editRet(no){const x=db.returns.find(z=>z.no===no);if(!x)return;retNo=x.inv;retEdit=no;retTime=toLocal(x.time);retView();scrollTo(0,0)}
 /* ---------- Xóa toàn bộ dữ liệu ---------- */
