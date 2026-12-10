@@ -565,6 +565,9 @@ button.ks.on{background:var(--acl);border-color:var(--ac)}
 </style>
 <style id="pgprint"></style>
 <style id="cmcss">
+.doc .dgrp td{background:#eee;padding:4px 6px}.doc .dsub td{border:0;border-top:0;font-weight:600;padding:1px 6px}.doc .dsub+.dgrp td,.doc .dsub:last-child td{}
+.stm{display:grid;gap:8px;margin-bottom:12px}.stmr{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 12px;background:var(--bg);border-radius:14px;cursor:pointer}.stmr input{flex:none;width:20px;height:20px;margin:2px 0 0}.stmr span b{display:block}.stmr small{color:var(--mute);display:block}
+.stmd{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stmp{margin-top:10px;padding:10px 12px;background:var(--bg);border-radius:12px;font-size:14px}
 #ifees{margin-top:12px;background:var(--bg);border-radius:14px;padding:10px 12px}
 #ifees .ifh b{display:block}#ifees .ifh small{color:var(--mute)}
 .ifr{display:flex;gap:8px;align-items:center;margin-top:8px}.ifl{flex:1;min-width:0;margin:0!important}.ifa{width:132px!important;margin:0!important;text-align:right}
@@ -2081,7 +2084,7 @@ function custList(){
    <div class="im">Đã mua: <b>${money(buy)}</b></div>
    <div class="iac">${c.debt>0?`<button class="pri" data-paydebt="${c.id}">Thu nợ</button>`:''}<button class="ghost" data-hist="${c.id}">Lịch sử</button><button class="ghost pmb" data-cmenu="${c.id}" title="Thêm" aria-label="Thêm">⋯</button></div></div>`}).join('')||'<div class="empty" style="grid-column:1/-1">'+(custQ||custF?'Không tìm thấy khách phù hợp.':'Chưa có khách hàng. Bấm "+ Thêm khách" để theo dõi lịch sử mua và ghi nợ.')+'</div>';
 }
-function cMenu(btn,id){popMenu(btn,'c'+id,`<button data-editc="${id}">Sửa thông tin</button><button class="dg" data-delc="${id}">Xóa khách</button>`)}
+function cMenu(btn,id){popMenu(btn,'c'+id,`<button data-stm="${id}">In bảng kê công nợ</button><button data-editc="${id}">Sửa thông tin</button><button class="dg" data-delc="${id}">Xóa khách</button>`)}
 function custForm(id){
   const e=id?db.customers.find(x=>x.id===id):null;if(id&&!e)return;
   const old=document.querySelector('.dbm');if(old)old.remove();editC=id||'new';
@@ -2112,7 +2115,7 @@ function custHist(){
   const c=db.customers.find(x=>x.id===histC);if(!c)return '';
   const L=db.invoices.filter(v=>v.cid===c.id),ok=L.filter(v=>!v.void),tot=ok.reduce((t,v)=>t+v.total,0),
    rets=db.returns.filter(r=>ok.some(v=>v.no===r.inv)),rt=rets.reduce((t,r)=>t+r.total,0);
-  return `<div class="card" id="chist"><div class="tools" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Lịch sử mua hàng: ${esc(c.name)}</h2><button class="ghost" data-histx>Đóng</button></div>
+  return `<div class="card" id="chist"><div class="tools" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Lịch sử mua hàng: ${esc(c.name)}</h2><span style="display:flex;gap:8px;flex:none"><button class="ghost" data-stm="${c.id}">In bảng kê</button><button class="ghost" data-histx>Đóng</button></span></div>
   <div class="hs"><div><small>Số đơn</small><b>${ok.length}</b></div><div><small>Tổng đã mua</small><b>${money(tot)}</b></div><div><small>Đã trả hàng</small><b>${money(rt)}</b></div><div><small>Công nợ</small><b class="${c.debt>0?'low':''}">${money(c.debt||0)}</b></div></div>
   <div class="ivl" style="margin-top:12px">${L.map(v=>`<div class="ic ${v.void?'void':''}"><div class="ih"><span><b class="ino">${v.no}</b> <span class="im">· ${fmtT(v.time)}</span></span><b class="itot">${money(v.total)}</b></div>${v.void||debtRem(v)>0||v.debtPaid>0?`<div class="itg">${v.void?'<span class="tag">Đã hủy</span>':''}${!v.void&&debtRem(v)>0?'<span class="tag dbt">Còn nợ '+money(debtRem(v))+'</span>':(!v.void&&v.debtPaid>0?'<span class="tag ok">Đã thu đủ nợ</span>':'')}</div>`:''}<div class="iit">${v.items.map(i=>{const q=ln(i,'price');return `<div><span>${esc(i.name+(i.note?' ['+i.note+']':''))}${i.ret?' <small class="low">(đã trả '+rd(i.ret/ri(i))+')</small>':''}</span><b>×${q.q}${q.u?' '+esc(q.u):''}</b></div>`}).join('')}</div><div class="iac"><button class="ghost" data-print="${v.no}">In</button>${v.void?'':`<button class="ghost" data-rgo="${v.no}">Trả hàng</button>`}</div></div>`).join('')||'<div class="empty" style="grid-column:1/-1">Khách này chưa có hóa đơn nào.</div>'}</div>
   ${rets.length?`<h2 style="margin-top:16px">Phiếu trả hàng</h2><div class="ivl" style="margin-top:8px">${rets.map(r=>`<div class="ic"><div class="ih"><span><b class="ino">${r.no}</b> <span class="im">· ${fmtT(r.time)}</span></span><b class="itot">${money(r.total)}</b></div><div class="im">Hóa đơn gốc: ${r.inv}</div><div class="iit">${r.items.map(i=>`<div><span>${esc(i.name)}</span><b>×${ln(i,'price').q}${i.un?' '+esc(i.un):''}</b></div>`).join('')}</div></div>`).join('')}</div>`:''}</div>`;
@@ -2600,8 +2603,8 @@ function printDoc(c){
   }else{
     $('#rc').innerHTML=`<div class="dh"><div class="dshop"><b>${e(db.shop)}</b>${db.shopAddr?'<div>Địa chỉ: '+e(db.shopAddr)+'</div>':''}${db.shopPhone?'<div>Điện thoại: '+e(db.shopPhone)+'</div>':''}${db.shopTax?'<div>Mã số thuế: '+e(db.shopTax)+'</div>':''}</div><div class="dtt"><div class="dt">${c.title}</div><div>Số: <b>${e(c.no)}</b></div><div>Ngày: ${c.time}</div></div></div>
     <div class="dp">${c.parties.map(([l,v])=>`<div><span>${l}:</span> ${v}</div>`).join('')}</div>
-    <table class="dtb"><thead><tr><th style="width:9mm;text-align:center">STT</th>${c.cols.map(k=>`<th style="text-align:${k[1]||'left'}${k[2]?';width:'+k[2]:''}">${k[0]}</th>`).join('')}</tr></thead><tbody>${c.rows.map((x,i)=>`<tr><td style="text-align:center">${i+1}</td>${x.c.map((t,j)=>`<td style="text-align:${c.cols[j][1]||'left'}">${t}</td>`).join('')}</tr>`).join('')}</tbody></table>
-    <div class="dbt"><div class="dleft"><div class="dw"><b>Bằng chữ:</b> ${e(moneyWords(c.words))}</div>${c.note?'<div><b>Ghi chú:</b> '+e(c.note)+'</div>':''}${c.bank&&db.shopBank?'<div><b>Tài khoản ngân hàng:</b> '+e(db.shopBank)+'</div>':''}</div><div class="dsum">${c.sums.map(([l,v,b])=>`<div class="${b?'b':''}"><span>${l}</span><span>${v}</span></div>`).join('')}</div></div>
+    <table class="dtb"><thead><tr><th style="width:9mm;text-align:center">STT</th>${c.cols.map(k=>`<th style="text-align:${k[1]||'left'}${k[2]?';width:'+k[2]:''}">${k[0]}</th>`).join('')}</tr></thead><tbody>${(()=>{let n=0;return c.rows.map(x=>x.g!==undefined?`<tr class="dgrp"><td colspan="${c.cols.length+1}">${x.g}</td></tr>`:x.tt?`<tr class="dsub"><td colspan="${c.cols.length}" style="text-align:right">${x.tt[0]}</td><td style="text-align:right">${x.tt[1]}</td></tr>`:`<tr><td style="text-align:center">${++n}</td>${x.c.map((t,j)=>`<td style="text-align:${c.cols[j][1]||'left'}">${t}</td>`).join('')}</tr>`).join('')})()}</tbody></table>
+    <div class="dbt"><div class="dleft">${c.words!=null?'<div class="dw"><b>'+(c.wl||'Bằng chữ')+':</b> '+e(moneyWords(c.words))+'</div>':''}${c.note?'<div><b>Ghi chú:</b> '+e(c.note)+'</div>':''}${c.bank&&db.shopBank?'<div><b>Tài khoản ngân hàng:</b> '+e(db.shopBank)+'</div>':''}</div><div class="dsum">${c.sums.map(([l,v,b])=>`<div class="${b?'b':''}"><span>${l}</span><span>${v}</span></div>`).join('')}</div></div>
     <div class="dsg">${c.sign.map(t=>`<div><b>${t}</b><i>(Ký, ghi rõ họ tên)</i></div>`).join('')}</div>
     <div class="dft">${foot}</div>`;
   }
@@ -3164,6 +3167,67 @@ document.addEventListener('change',e=>{const t=e.target,s=cmS;if(!s||!t.closest|
   else if(t.dataset.n){if(t.checked)s.sel.add(t.dataset.n);else s.sel.delete(t.dataset.n);$('#cmsum').innerHTML=cmSumTxt();$('#cmsum2').innerHTML=cmSumTxt();t.closest('.cmiv').classList.toggle('on',t.checked)}
   else if(t.id==='cmmem')s.mem=t.checked;
 });
+/* ---------- Bảng kê công nợ / đơn hàng của khách ---------- */
+const STMTF='Xin chân thành cảm ơn Quý khách. Kính mong Quý khách kiểm tra và thanh toán số tiền còn thiếu.';
+const fdate=t=>new Date(t).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'});
+function stmtInfo(v){ /* đã trả = giá trị đơn (sau trừ hàng trả) - số còn thiếu */
+  const rem=debtRem(v),ret=db.returns.filter(r=>r.inv===v.no),retT=ret.reduce((t,r)=>t+(r.total||0),0),net=v.total-retT,paid=Math.max(0,Math.round(net-rem));
+  return{v,rem,ret,retT,net,paid,st:rem>0?(paid>0?'part':'none'):'full'};
+}
+const stmtList=(cid,o)=>db.invoices.filter(v=>!v.void&&v.cid===cid&&(!o.from||v.time>=o.from)&&(!o.to||v.time<=o.to)).sort((a,b)=>a.time-b.time).map(stmtInfo).filter(x=>o.mode==='all'||x.rem>0);
+const stmtTxt=x=>x.st==='full'?'ĐÃ TRẢ ĐỦ':x.st==='none'?'CHƯA TRẢ':'CÒN THIẾU '+money(x.rem);
+function printStmt(cid,o){
+  const c=db.customers.find(z=>z.id===cid);if(!c)return;const L=stmtList(cid,o);
+  if(!L.length)return alert(o.mode==='debt'?'Khách này không có đơn nào còn nợ trong khoảng thời gian đã chọn.':'Không có đơn hàng nào trong khoảng thời gian đã chọn.');
+  const S=f=>L.reduce((t,x)=>t+f(x),0),rem=S(x=>x.rem),paid=S(x=>x.paid),tot=S(x=>x.v.total),retT=S(x=>x.retT);
+  let rows,cols;
+  if(o.det){
+    cols=[['Tên hàng'],['ĐVT','center','14mm'],['SL','right','16mm'],['Đơn giá','right','26mm'],['Thành tiền','right','28mm']];rows=[];
+    L.forEach(x=>{const v=x.v;
+      rows.push({g:`<b>${esc(v.no)}</b> · ${fmtT(v.time)} — <b>${stmtTxt(x)}</b>`,k:[`<b>${esc(v.no)}</b> ${fdate(v.time)}`,`<b>${stmtTxt(x)}</b>`]});
+      v.items.forEach(i=>{const l=ln(i,'price'),a=Math.round(i.qty*i.price);rows.push({c:[`<b>${esc(i.name)}</b>${i.note?'<br><small>'+esc(i.note)+'</small>':''}`,esc(l.u),String(l.q),money(l.pr),money(a)],k:[`${esc(i.name)}<br>${l.q} ${esc(l.u)} × ${money(l.pr)}`,money(a)]})});
+      const T=[];
+      if(v.sub&&(v.disc>0||v.fee>0||v.vat>0)){T.push(['Cộng tiền hàng',money(v.sub)]);if(v.disc>0)T.push(['Giảm giá','-'+money(v.disc)]);if(v.fee>0)T.push(['Phí giao hàng',money(v.fee)]);if(v.vat>0)T.push(['VAT',money(v.vat)])}
+      T.push(['Tổng hóa đơn',money(v.total)]);x.ret.forEach(r=>T.push(['Trả lại hàng '+esc(r.no),'-'+money(r.total)]));
+      T.push(['Đã thanh toán',money(x.paid)]);if(x.rem>0)T.push(['<b>Còn thiếu</b>','<b>'+money(x.rem)+'</b>']);
+      T.forEach(t=>rows.push({tt:t,k:t}));
+    });
+  }else{
+    cols=[['Ngày','left','22mm'],['Số HĐ','left','22mm'],['Tổng đơn','right','26mm'],['Đã trả','right','26mm'],['Còn thiếu','right','26mm'],['Tình trạng','center','28mm']];
+    rows=L.map(x=>{const t=x.st==='full'?'Đã trả đủ':x.st==='none'?'Chưa trả':'Còn thiếu';return{c:[fdate(x.v.time),esc(x.v.no),money(x.v.total),money(x.paid),x.rem>0?'<b>'+money(x.rem)+'</b>':'—',t],k:[`${esc(x.v.no)} · ${fdate(x.v.time)}<br>${t}${x.rem>0?'':' · '+money(x.v.total)}`,x.rem>0?money(x.rem):'']}});
+  }
+  const per=o.from||o.to?'Từ '+(o.from?fdate(o.from):'đầu')+' đến '+(o.to?fdate(o.to):fdate(Date.now())):'Tất cả thời gian';
+  printDoc({title:o.mode==='debt'?'BẢNG KÊ CÔNG NỢ':'BẢNG KÊ ĐƠN HÀNG',no:'BK'+fdate(Date.now()).split('/').join(''),time:fmtT(Date.now()),
+    parties:[['Khách hàng','<b>'+esc(c.name)+'</b>'],c.phone&&['Điện thoại',esc(c.phone)],c.addr&&['Địa chỉ',esc(c.addr)],['Thời gian',per],['Nội dung',o.mode==='debt'?'Các đơn còn nợ':'Tất cả đơn đã mua, kèm tình trạng thanh toán']].filter(Boolean),
+    cols,rows,
+    sums:[['Số đơn',String(L.length)],['Tổng giá trị đơn',money(tot)],retT>0&&['Trả lại hàng','-'+money(retT)],['Đã thanh toán',money(paid)],['TỔNG CÒN THIẾU',money(rem),1]].filter(Boolean),
+    words:rem>0?rem:null,wl:'Số tiền còn thiếu bằng chữ',bank:rem>0?1:0,sign:['Khách hàng xác nhận','Người lập bảng kê'],foot:(o.foot||(rem>0?STMTF:'Xin chân thành cảm ơn Quý khách đã tin tưởng ủng hộ.'))});
+}
+function stmtDlg(cid){
+  const c=db.customers.find(z=>z.id===cid);if(!c)return;const prev=document.querySelector('.dbm');if(prev)prev.remove();
+  const el=document.createElement('div');el.className='dbm';el.style.zIndex=130;
+  el.innerHTML=`<div class="dbs" role="dialog" aria-modal="true"><div class="dbh"><div class="dbt1">In bảng kê: ${esc(c.name)}</div></div><div class="dbb">
+  <div class="stm"><label class="stmr"><input type="radio" name="smode" value="debt" ${c.debt>0?'checked':''}><span><b>Bảng kê công nợ</b><small>Chỉ các đơn còn nợ, kèm hàng hóa đã mua, ngày và số tiền</small></span></label>
+  <label class="stmr"><input type="radio" name="smode" value="all" ${c.debt>0?'':'checked'}><span><b>Tất cả đơn đã mua</b><small>Mỗi đơn ghi rõ đã trả đủ, chưa trả hay còn thiếu bao nhiêu</small></span></label></div>
+  <label>Thời gian<select id="sp"><option value="all">Tất cả</option><option value="30">30 ngày gần đây</option><option value="90">90 ngày gần đây</option><option value="365">12 tháng gần đây</option><option value="custom">Chọn khoảng ngày…</option></select></label>
+  <div id="spc" class="stmd" hidden><label>Từ ngày<input type="date" id="sfrom"></label><label>Đến ngày<input type="date" id="sto"></label></div>
+  <label class="chk"><input type="checkbox" id="sdet" ${db.stmtDet===false?'':'checked'}>Kèm chi tiết từng mặt hàng (bỏ chọn để in gọn mỗi đơn một dòng)</label>
+  <label>Lời nhắn cuối bảng kê<input id="sft" value="${esc(db.stmtFoot||STMTF)}" autocomplete="off"></label>
+  <div class="stmp" id="sprev"></div></div>
+  <div class="dbf"><button type="button" class="ghost" data-x>Hủy</button><button type="button" class="pri" id="sgo">In bảng kê</button></div></div>`;
+  document.body.appendChild(el);const q=k=>el.querySelector(k);
+  const opts=()=>{const p=q('#sp').value,now=Date.now();let from=0,to=0;
+    if(p==='custom'){const a=q('#sfrom').value,b=q('#sto').value;from=a?new Date(a+'T00:00:00').getTime():0;to=b?new Date(b+'T23:59:59').getTime():0}
+    else if(p!=='all')from=now-(+p)*864e5;
+    return{mode:q('input[name=smode]:checked').value,from,to,det:q('#sdet').checked,foot:q('#sft').value.trim()}};
+  const prevw=()=>{q('#spc').hidden=q('#sp').value!=='custom';const o=opts(),L=stmtList(cid,o),r=L.reduce((t,x)=>t+x.rem,0);
+    q('#sprev').innerHTML=L.length?`<b>${L.length}</b> đơn · tổng ${money(L.reduce((t,x)=>t+x.v.total,0))} · còn thiếu <b style="color:${r>0?'var(--red)':'inherit'}">${money(r)}</b>`:'Không có đơn nào phù hợp.'};
+  el.addEventListener('change',prevw);prevw();
+  q('[data-x]').onclick=()=>el.remove();
+  q('#sgo').onclick=()=>{const o=opts();if(!stmtList(cid,o).length)return alert(o.mode==='debt'?'Khách này không có đơn nào còn nợ trong khoảng thời gian đã chọn.':'Không có đơn hàng nào trong khoảng thời gian đã chọn.');
+    db.stmtDet=o.det;if(o.foot)db.stmtFoot=o.foot;save();el.remove();printStmt(cid,o)};
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-stm]');if(b){const m=$('#pmenu');if(m)m.remove();stmtDlg(b.dataset.stm)}});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.tab)go(d.tab);
