@@ -526,6 +526,7 @@ select,input,button{font-family:inherit}
     <button data-tab="comm">Hoa hồng</button>
     <button data-tab="expenses">Chi phí</button>
     <button data-tab="report">Báo cáo</button>
+    <button data-tab="ledger">Sổ sách</button>
     <button data-tab="settings">Cài đặt</button>
   </nav>
   <button id="syncbtn" data-gbtn></button>
@@ -565,6 +566,36 @@ button.ks.on{background:var(--acl);border-color:var(--ac)}
 </style>
 <style id="pgprint"></style>
 <style id="cmcss">
+nav button[data-tab=ledger]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4.5A1.5 1.5 0 0 1 6.5 3H19v16H6.5A1.5 1.5 0 0 0 5 20.5z'/%3E%3Cpath d='M5 20.5V4.5M9 8h6M9 12h6'/%3E%3C/svg%3E")}
+body[data-tab=ledger] main::before{content:"Sổ bán hàng"}
+.lgq{background:var(--bg);border-radius:14px;padding:12px;margin-top:12px}.lgq>b{display:block;margin-bottom:8px}
+.lgr{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}.lgr label{margin:0}
+.lgo{display:grid;gap:6px}.lgo .chk{margin:0}
+.lgst2{margin-top:12px;padding:10px 12px;background:var(--bg);border-radius:12px;font-size:14px}
+.lgbtn{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.lgbtn button{margin:0}
+.lgpv{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:#fff;max-height:75vh;overflow:auto}.lgpvi{min-width:700px;padding:14px;color:#000}
+.doc.lg{font:11px/1.4 "Segoe UI",Arial,sans-serif}
+.lgb{color:#000;font-size:11px;line-height:1.4}.lgb *{box-sizing:border-box}
+.lgcv{text-align:center;padding:30mm 8mm 0;break-after:page}.lgcs{font-size:15px;font-weight:700;text-transform:uppercase}.lgcv h1{font-size:34px;letter-spacing:2px;margin:22mm 0 8mm}.lgcp{font-size:15px}.lgcn{margin:6mm auto 0;max-width:120mm;color:#444}
+.lgcg{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:22mm}.lgcg div{min-height:34mm}.lgcg i{display:block;font-size:.9em;color:#444}
+.lgtop{border-bottom:1.5px solid #000;padding-bottom:2mm;margin-bottom:3mm;display:flex;justify-content:space-between;gap:8px}
+.lgd{margin-bottom:7mm}.lgd.pbk{break-before:page}
+.lgdh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:2px solid #000;border-bottom:1px solid #000;padding:1.2mm 1mm;break-after:avoid;font-size:1.05em}.lgdh b{font-size:1.15em}
+.lgsh{font-weight:700;margin:3mm 0 1mm;break-after:avoid}
+.lgt{width:100%;border-collapse:collapse;margin:0 0 2mm;table-layout:fixed}.lgt th,.lgt td{border:1px solid #000;padding:.8mm 1.5mm;vertical-align:top;word-wrap:break-word}.lgt th{background:#eee;text-align:center;font-weight:700}
+.lgt td.n{text-align:right;white-space:nowrap}.lgt td.tc{text-align:center}.lgt tr{break-inside:avoid}.lgt thead{display:table-header-group}
+.lgt tr.vd td{color:#555;background:#f6f6f6}.lgt tr.lgtot td{font-weight:700;background:#f2f2f2}
+.lgi{display:flex;justify-content:space-between;gap:3mm;font-size:.92em;color:#222;padding-left:2mm}.lgi b{font-weight:400;white-space:nowrap}.lgx{font-style:italic}
+.lgt small{color:#444}.lgnone{padding:4mm;text-align:center;color:#555}
+.lgs{border:1.5px solid #000;margin:3mm 0 0;break-inside:avoid}.lgst{background:#e8e8e8;font-weight:700;padding:1.2mm 3mm;border-bottom:1px solid #000}.lgst small{font-weight:400}
+.lgsg{display:grid;grid-template-columns:1fr 1fr 1.25fr}.lgsg>div{padding:1.5mm 3mm;border-right:1px solid #000}.lgsg>div:last-child{border-right:0}.lgsg h5{margin:0 0 1mm;font-size:1em;text-decoration:underline}
+.lgl{display:flex;justify-content:space-between;gap:3mm}.lgl.b{font-weight:700;border-top:1px solid #777;margin-top:.6mm;padding-top:.6mm}
+.lgsb{display:flex;flex-wrap:wrap;gap:1mm 6mm;border-top:1px solid #000;padding:1.3mm 3mm;background:#f6f6f6}
+.lgm th,.lgm td{font-size:.95em}.lgm td{white-space:normal}
+.lgcf{margin-top:10mm;break-inside:avoid}.lgcfd{text-align:right}
+
+.lgb,.lgb *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
 .doc .dgrp td{background:#eee;padding:4px 6px}.doc .dsub td{border:0;border-top:0;font-weight:600;padding:1px 6px}.doc .dsub+.dgrp td,.doc .dsub:last-child td{}
 .stm{display:grid;gap:8px;margin-bottom:12px}.stmr{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 12px;background:var(--bg);border-radius:14px;cursor:pointer}.stmr input{flex:none;width:20px;height:20px;margin:2px 0 0}.stmr span b{display:block}.stmr small{color:var(--mute);display:block}
 .stmd{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stmp{margin-top:10px;padding:10px 12px;background:var(--bg);border-radius:12px;font-size:14px}
@@ -760,7 +791,7 @@ function go(t){
   tab=t;document.body.dataset.tab=t;$('#shopname').textContent=db.shop;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   const on=document.querySelector('nav .on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'});
-  ({sell,products,stock:stockView,customers:custView,invoices,report,imports:impView,suppliers:supView,returns:retView,expenses:expView,settings:setView,comm:commView})[t]();
+  ({sell,products,stock:stockView,customers:custView,invoices,report,imports:impView,suppliers:supView,returns:retView,expenses:expView,settings:setView,comm:commView,ledger:ledgerView})[t]();
 }
 
 /* ---------- Bán hàng (nhiều hóa đơn song song) ---------- */
@@ -3228,6 +3259,186 @@ function stmtDlg(cid){
     db.stmtDet=o.det;if(o.foot)db.stmtFoot=o.foot;save();el.remove();printStmt(cid,o)};
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-stm]');if(b){const m=$('#pmenu');if(m)m.remove();stmtDlg(b.dataset.stm)}});
+/* ---------- Sổ bán hàng (sổ lưu trữ in đóng cuốn) ---------- */
+const lgNm=n=>(Math.round(n)||0).toLocaleString('vi-VN'),lgNb=n=>Math.round(n)?lgNm(n):'';
+const lgK=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const lgD0=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+const lgD1=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime()-1};
+const lgHM=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const lgWD=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+const lgMon=t=>{const d=new Date(lgD0(t)),w=(d.getDay()+6)%7;return new Date(d.getFullYear(),d.getMonth(),d.getDate()-w).getTime()};
+const lgMeth=m=>m==='bank'?'CK':m==='card'?'Thẻ':'TM';
+const lgOpt0={det:1,void:1,wk:1,mo:1,pb:'none',cover:1,empty:0,land:0};
+let lgS={from:0,to:0,key:'thismonth',o:Object.assign({},lgOpt0)};
+try{const sv=JSON.parse(localStorage.getItem('bh_lgopt')||'null');if(sv)Object.assign(lgS.o,sv)}catch(e){}
+const lgRec=v=>Math.max(0,Math.min(v.total,v.paid!=null?v.paid-(v.change||0):v.total-(v.debt||0)));
+/* gom giao dịch theo ngày */
+function lgBuild(o){
+  const R=t=>t>=o.from&&t<=o.to,days=new Map();
+  const D=t=>{const k=lgK(t);let x=days.get(k);if(!x){x={k,t:lgD0(t),inv:[],pay:[],ret:[],imp:[],sp:[],exp:[]};days.set(k,x)}return x};
+  db.invoices.forEach(v=>{if(R(v.time)&&(o.void||!v.void))D(v.time).inv.push(v)});
+  db.pays.forEach(p=>{if(R(p.time))D(p.time).pay.push(p)});
+  db.returns.forEach(r=>{if(R(r.time))D(r.time).ret.push(r)});
+  db.imports.forEach(i=>{if(R(i.time)&&(o.void||!i.void))D(i.time).imp.push(i)});
+  db.spays.forEach(p=>{if(R(p.time))D(p.time).sp.push(p)});
+  db.expenses.forEach(e=>{if(R(e.time))D(e.time).exp.push(e)});
+  if(o.empty){let d=new Date(lgD0(o.from));while(d.getTime()<=o.to){D(d.getTime());d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)}}
+  const L=[...days.values()].sort((a,b)=>a.t-b.t);
+  L.forEach(d=>['inv','pay','ret','imp','sp','exp'].forEach(k=>d[k].sort((a,b)=>a.time-b.time)));
+  return L;
+}
+/* công nợ cuối ngày = công nợ hiện tại trừ các biến động xảy ra sau đó (luôn khớp với màn hình Khách hàng / Nhà cung cấp) */
+function lgEvents(){
+  const C=[],S=[],ok=new Set(db.invoices.filter(v=>!v.void).map(v=>v.no));
+  db.invoices.forEach(v=>{if(!v.void&&v.debt>0)C.push([v.time,v.debt])});
+  db.pays.forEach(p=>C.push([p.time,-p.amt]));
+  db.returns.forEach(r=>{if(ok.has(r.inv)&&r.cut>0)C.push([r.time,-r.cut])});
+  db.imports.forEach(i=>{if(!i.void&&i.debt>0)S.push([i.time,i.debt])});
+  db.spays.forEach(p=>S.push([p.time,-p.amt]));
+  return{C,S,ok,cn:db.customers.reduce((t,c)=>t+(c.debt||0),0),sn:db.suppliers.reduce((t,c)=>t+(c.debt||0),0)};
+}
+const lgBal=(ev,now,E)=>Math.round(now-ev.reduce((t,[ti,d])=>t+(ti>E?d:0),0));
+function lgAgg(L,ev,a,b){
+  const A={saleN:0,saleT:0,recCash:0,recBank:0,recCard:0,saleDebt:0,voidN:0,payCash:0,payBank:0,payCard:0,retT:0,retRef:0,retCut:0,impN:0,impT:0,impPaid:0,impDebt:0,spT:0,expT:0,days:L.length};
+  L.forEach(d=>{
+    d.inv.forEach(v=>{if(v.void){A.voidN++;return}A.saleN++;A.saleT+=v.total;const rc=lgRec(v);if(v.method==='bank')A.recBank+=rc;else if(v.method==='card')A.recCard+=rc;else A.recCash+=rc;A.saleDebt+=v.debt||0});
+    d.pay.forEach(p=>{if(p.method==='bank')A.payBank+=p.amt;else if(p.method==='card')A.payCard+=p.amt;else A.payCash+=p.amt});
+    d.ret.forEach(r=>{A.retT+=r.total;if(ev.ok.has(r.inv))A.retCut+=r.cut||0;A.retRef+=r.total-(r.cut||0)});
+    d.imp.forEach(i=>{if(i.void)return;A.impN++;A.impT+=i.total;A.impPaid+=i.paid||0;A.impDebt+=i.debt||0});
+    d.sp.forEach(p=>{A.spT+=p.amt});d.exp.forEach(e=>{A.expT+=e.amt})});
+  A.pay=A.payCash+A.payBank+A.payCard;A.rec=A.recCash+A.recBank+A.recCard;A.thu=A.rec+A.pay;
+  A.chi=A.impPaid+A.spT+A.expT+A.retRef;A.net=A.thu-A.chi;A.netSales=A.saleT-A.retT;
+  A.cOpen=lgBal(ev.C,ev.cn,a-1);A.cClose=lgBal(ev.C,ev.cn,b);A.sOpen=lgBal(ev.S,ev.sn,a-1);A.sClose=lgBal(ev.S,ev.sn,b);
+  return A;
+}
+/* ----- dựng HTML ----- */
+const lgHead=(c4,c5,c6,c7)=>`<table class="lgt"><colgroup><col style="width:11mm"><col style="width:17mm"><col><col style="width:24mm"><col style="width:24mm"><col style="width:23mm"><col style="width:10mm"></colgroup><thead><tr><th>Giờ</th><th>Số</th><th>Diễn giải</th><th>${c4}</th><th>${c5}</th><th>${c6}</th><th>${c7}</th></tr></thead>`;
+const lgTr=(t,no,desc,a,b,c,m,cls)=>`<tr${cls?' class="'+cls+'"':''}><td class="tc">${t}</td><td>${no}</td><td>${desc}</td><td class="n">${a}</td><td class="n">${b}</td><td class="n">${c}</td><td class="tc">${m}</td></tr>`;
+const lgFoot=(label,a,b,c)=>`<tr class="lgtot"><td colspan="3">${label}</td><td class="n">${a}</td><td class="n">${b}</td><td class="n">${c}</td><td></td></tr>`;
+const lgLine=(name,r,o)=>`<div class="lgi"><span>${esc(name)}${r}</span></div>`;
+function lgItems(items,pk,qk){return items.map(i=>{const l=ln(i,pk);return`<div class="lgi"><span>${esc(i.name)}${i.note?' ['+esc(i.note)+']':''} — ${l.q} ${esc(l.u)} × ${lgNm(l.pr)}</span><b>${lgNm(Math.round(i.qty*i[pk]))}</b></div>`}).join('')}
+function lgDay(d,o){
+  const D=new Date(d.t),title=`${lgWD[D.getDay()]}, ngày ${D.getDate()} tháng ${D.getMonth()+1} năm ${D.getFullYear()}`;
+  let h='';
+  if(d.inv.length){let T=0,Rc=0,Db=0,n=0;
+    h+=`<div class="lgsh">A. BÁN HÀNG</div>`+lgHead('Thành tiền','Đã thu','Ghi nợ','HT')+'<tbody>'+d.inv.map(v=>{
+      if(v.void)return lgTr(lgHM(v.time),esc(v.no),`<b>${esc(v.cname||'Khách lẻ')}</b> <i>— HÓA ĐƠN ĐÃ HỦY (không tính vào tổng)</i>`,'','','','','vd');
+      const rc=lgRec(v);n++;T+=v.total;Rc+=rc;Db+=v.debt||0;
+      let det='';if(o.det){det=lgItems(v.items,'price');
+        if(v.sub&&(v.disc>0||v.fee>0||v.vat>0))det+=(v.disc>0?`<div class="lgi lgx"><span>Giảm giá</span><b>-${lgNm(v.disc)}</b></div>`:'')+(v.fee>0?`<div class="lgi lgx"><span>Phí giao hàng</span><b>${lgNm(v.fee)}</b></div>`:'')+(v.vat>0?`<div class="lgi lgx"><span>VAT</span><b>${lgNm(v.vat)}</b></div>`:'')}
+      return lgTr(lgHM(v.time),esc(v.no),`<b>${esc(v.cname||'Khách lẻ')}</b>${v.edited?' <i>(đã sửa)</i>':''}${v.note?' <small>'+esc(v.note)+'</small>':''}${det}`,lgNm(v.total),lgNb(rc),lgNb(v.debt),lgMeth(v.method))}).join('')
+      +lgFoot(`Cộng bán hàng (${n} hóa đơn)`,lgNm(T),lgNm(Rc),lgNm(Db))+'</tbody></table>'}
+  if(d.pay.length){let T=0;
+    h+=`<div class="lgsh">B. THU NỢ KHÁCH HÀNG</div>`+lgHead('','Số tiền','','HT')+'<tbody>'+d.pay.map(p=>{T+=p.amt;return lgTr(lgHM(p.time),esc(p.no||''),`<b>${esc(p.name||'')}</b>${(p.alloc||[]).length?' <small>trả cho '+p.alloc.map(a=>esc(a[0])).join(', ')+'</small>':''}${p.note?' <small>'+esc(p.note)+'</small>':''}`,'',lgNm(p.amt),'',lgMeth(p.method))}).join('')+lgFoot('Cộng thu nợ','',lgNm(T),'')+'</tbody></table>'}
+  if(d.ret.length){let T=0,Rf=0,Ct=0;
+    h+=`<div class="lgsh">C. KHÁCH TRẢ HÀNG</div>`+lgHead('Giá trị hàng trả','Hoàn tiền','Trừ vào nợ','')+'<tbody>'+d.ret.map(r=>{const cut=r.cut||0;T+=r.total;Rf+=r.total-cut;Ct+=cut;
+      return lgTr(lgHM(r.time),esc(r.no),`<b>${esc(r.cname||'')}</b> <small>trả hàng của ${esc(r.inv)}</small>${o.det?lgItems(r.items,'price'):''}`,lgNm(r.total),lgNb(r.total-cut),lgNb(cut),'')}).join('')+lgFoot('Cộng trả hàng',lgNm(T),lgNm(Rf),lgNm(Ct))+'</tbody></table>'}
+  if(d.imp.length){let T=0,P=0,Db=0,n=0;
+    h+=`<div class="lgsh">D. NHẬP HÀNG (CHI)</div>`+lgHead('Tổng tiền','Đã trả','Ghi nợ','')+'<tbody>'+d.imp.map(i=>{
+      if(i.void)return lgTr(lgHM(i.time),esc(i.no),`<b>${esc(i.sname||'')}</b> <i>— PHIẾU NHẬP ĐÃ HỦY (không tính vào tổng)</i>`,'','','','','vd');
+      n++;T+=i.total;P+=i.paid||0;Db+=i.debt||0;
+      const fee=(i.fees||[]).map(f=>`<div class="lgi lgx"><span>${esc(f.label)}</span><b>${lgNm(f.amt)}</b></div>`).join('');
+      return lgTr(lgHM(i.time),esc(i.no),`<b>${esc(i.sname||'Không rõ nhà cung cấp')}</b>${i.edited?' <i>(đã sửa)</i>':''}${o.det?lgItems(i.items,'cost')+fee:''}`,lgNm(i.total),lgNb(i.paid),lgNb(i.debt),'')}).join('')+lgFoot(`Cộng nhập hàng (${n} phiếu)`,lgNm(T),lgNm(P),lgNm(Db))+'</tbody></table>'}
+  if(d.sp.length){let T=0;
+    h+=`<div class="lgsh">E. TRẢ NỢ NHÀ CUNG CẤP (CHI)</div>`+lgHead('','Số tiền','','')+'<tbody>'+d.sp.map(p=>{T+=p.amt;return lgTr(lgHM(p.time),esc(p.no||''),`<b>${esc(p.name||'')}</b>${p.note?' <small>'+esc(p.note)+'</small>':''}`,'',lgNm(p.amt),'','')}).join('')+lgFoot('Cộng trả nợ nhà cung cấp','',lgNm(T),'')+'</tbody></table>'}
+  if(d.exp.length){let T=0;
+    h+=`<div class="lgsh">F. CHI PHÍ KHÁC (CHI)</div>`+lgHead('','Số tiền','','')+'<tbody>'+d.exp.map(e=>{T+=e.amt;return lgTr(lgHM(e.time),'',`<b>${esc(e.cat||'')}</b>${e.note?' — '+esc(e.note):''}`,'',lgNm(e.amt),'','')}).join('')+lgFoot('Cộng chi phí','',lgNm(T),'')+'</tbody></table>'}
+  if(!h)h='<div class="lgnone">Không phát sinh giao dịch.</div>';
+  return{title,body:h};
+}
+function lgSum(title,A,sub){
+  const L=(n,v,b)=>`<div class="lgl${b?' b':''}"><span>${n}</span><span>${lgNm(v)}</span></div>`,Lz=(n,v)=>v?L(n,v):'';
+  return`<div class="lgs"><div class="lgst">${title}${sub?` <small>${sub}</small>`:''}</div><div class="lgsg">
+  <div><h5>THU</h5>${L('Bán hàng - tiền mặt',A.recCash)}${Lz('Bán hàng - chuyển khoản',A.recBank)}${Lz('Bán hàng - thẻ',A.recCard)}${L('Thu nợ khách hàng',A.pay)}${L('TỔNG THU',A.thu,1)}</div>
+  <div><h5>CHI</h5>${L('Nhập hàng (đã trả)',A.impPaid)}${L('Trả nợ nhà cung cấp',A.spT)}${L('Chi phí khác',A.expT)}${Lz('Hoàn tiền trả hàng',A.retRef)}${L('TỔNG CHI',A.chi,1)}</div>
+  <div><h5>CÔNG NỢ</h5>${L('Nợ khách đầu kỳ',A.cOpen)}${L('+ Ghi nợ mới',A.saleDebt)}${L('− Đã thu / trừ',A.pay+A.retCut)}${L('Nợ khách cuối kỳ',A.cClose,1)}${L('Nợ nhà cung cấp đầu kỳ',A.sOpen)}${L('+ Nhập chưa trả',A.impDebt)}${L('− Đã trả',A.spT)}${L('Nợ nhà cung cấp cuối kỳ',A.sClose,1)}</div></div>
+  <div class="lgsb"><span>Doanh số bán hàng: <b>${lgNm(A.saleT)}</b> (${A.saleN} hóa đơn)</span><span>Trả hàng: <b>${lgNm(A.retT)}</b></span><span>Doanh số thuần: <b>${lgNm(A.netSales)}</b></span><span>Thu − Chi: <b>${lgNm(A.net)}</b></span></div></div>`;
+}
+const lgPer=(a,b)=>lgD0(a)===lgD0(b)?'ngày '+fdate(a):'từ '+fdate(a)+' đến '+fdate(b);
+function lgTable(title,rows){
+  const T=rows.reduce((s,r)=>{['saleT','retT','netSales','thu','chi','net'].forEach(k=>s[k]=(s[k]||0)+r.A[k]);return s},{});
+  return`<div class="lgs"><div class="lgst">${title}</div><table class="lgt lgm"><thead><tr><th>Kỳ</th><th>Doanh số bán</th><th>Trả hàng</th><th>Doanh số thuần</th><th>Tổng thu</th><th>Tổng chi</th><th>Thu − Chi</th><th>Nợ khách cuối kỳ</th><th>Nợ NCC cuối kỳ</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.label}</td><td class="n">${lgNm(r.A.saleT)}</td><td class="n">${lgNb(r.A.retT)}</td><td class="n">${lgNm(r.A.netSales)}</td><td class="n">${lgNm(r.A.thu)}</td><td class="n">${lgNm(r.A.chi)}</td><td class="n">${lgNm(r.A.net)}</td><td class="n">${lgNm(r.A.cClose)}</td><td class="n">${lgNm(r.A.sClose)}</td></tr>`).join('')}<tr class="lgtot"><td>CỘNG</td><td class="n">${lgNm(T.saleT)}</td><td class="n">${lgNb(T.retT)}</td><td class="n">${lgNm(T.netSales)}</td><td class="n">${lgNm(T.thu)}</td><td class="n">${lgNm(T.chi)}</td><td class="n">${lgNm(T.net)}</td><td></td><td></td></tr></tbody></table></div>`;
+}
+function lgHtml(o){
+  const days=lgBuild(o),ev=lgEvents();
+  if(!days.length)return'<div class="lgb"><div class="lgnone">Không có giao dịch nào trong khoảng thời gian đã chọn.</div></div>';
+  const wk=new Map(),mo=new Map();days.forEach(d=>{const w=lgMon(d.t),m=d.k.slice(0,7);(wk.get(w)||wk.set(w,[]).get(w)).push(d);(mo.get(m)||mo.set(m,[]).get(m)).push(d)});
+  const wkSpan=w=>{const a=Math.max(w,lgD0(o.from)),b=Math.min(new Date(new Date(w).getFullYear(),new Date(w).getMonth(),new Date(w).getDate()+7).getTime()-1,o.to);return[a,b]};
+  const moSpan=k=>{const[y,m]=k.split('-').map(Number);return[Math.max(new Date(y,m-1,1).getTime(),lgD0(o.from)),Math.min(new Date(y,m,1).getTime()-1,o.to)]};
+  let h=`<div class="lgb">`;
+  if(o.cover){h+=`<section class="lgcv"><div class="lgcs">${esc(db.shop||'')}</div><div>${db.shopAddr?'Địa chỉ: '+esc(db.shopAddr):''}</div><div>${db.shopPhone?'Điện thoại: '+esc(db.shopPhone):''}${db.shopTax?' · Mã số thuế: '+esc(db.shopTax):''}</div><h1>SỔ BÁN HÀNG</h1><div class="lgcp">Kỳ ghi sổ: ${lgPer(o.from,o.to)}</div><div class="lgcn">Sổ gồm ${days.length} ngày có phát sinh · ghi đầy đủ bán hàng, thu nợ, trả hàng, nhập hàng, chi phí và công nợ</div><div class="lgcg"><div><b>Người lập sổ</b><i>(Ký, ghi rõ họ tên)</i></div><div><b>Chủ cửa hàng</b><i>(Ký, ghi rõ họ tên, đóng dấu)</i></div></div></section>`}
+  else h+=`<div class="lgtop"><b>${esc(db.shop||'')}</b> — SỔ BÁN HÀNG <span>Kỳ ghi sổ: ${lgPer(o.from,o.to)}</span></div>`;
+  days.forEach((d,i)=>{
+    const dd=lgDay(d,o),nx=days[i+1],A=lgAgg([d],ev,d.t,lgD1(d.t));
+    const wNew=o.pb==='week'&&(i===0||lgMon(days[i-1].t)!==lgMon(d.t));
+    h+=`<section class="lgd${(o.pb==='day'&&i>0)||(wNew&&i>0)?' pbk':''}"><div class="lgdh"><b>${dd.title}</b><span>${fdate(d.t)}</span></div>${dd.body}${lgSum('TỔNG KẾT NGÀY '+fdate(d.t),A)}`;
+    const wEnd=!nx||lgMon(nx.t)!==lgMon(d.t),mEnd=!nx||nx.k.slice(0,7)!==d.k.slice(0,7);
+    if(o.wk&&wEnd&&days.length>1){const w=lgMon(d.t);if(wk.get(w).length>1){const[a,b]=wkSpan(w);h+=lgSum('TỔNG KẾT TUẦN',lgAgg(wk.get(w),ev,a,b),lgPer(a,b))}}
+    if(o.mo&&mEnd&&days.length>1&&mo.get(d.k.slice(0,7)).length>1){const k=d.k.slice(0,7),[a,b]=moSpan(k),mm=k.split('-');h+=lgSum('TỔNG KẾT THÁNG '+Number(mm[1])+'/'+mm[0],lgAgg(mo.get(k),ev,a,b),lgPer(a,b))}
+    h+='</section>';
+  });
+  if(days.length>1){
+    const A=lgAgg(days,ev,lgD0(o.from),o.to);
+    h+=`<section class="lgd pbk">${lgSum('TỔNG KẾT CẢ KỲ',A,lgPer(o.from,o.to))}`;
+    if(mo.size>1)h+=lgTable('BẢNG TỔNG HỢP THEO THÁNG',[...mo.entries()].map(([k,L])=>{const[a,b]=moSpan(k),mm=k.split('-');return{label:'Tháng '+Number(mm[1])+'/'+mm[0],A:lgAgg(L,ev,a,b)}}));
+    else if(wk.size>1)h+=lgTable('BẢNG TỔNG HỢP THEO TUẦN',[...wk.entries()].map(([w,L])=>{const[a,b]=wkSpan(w);return{label:fdate(a).slice(0,5)+' – '+fdate(b).slice(0,5),A:lgAgg(L,ev,a,b)}}));
+    h+=`<div class="lgcf"><div class="lgcfd">Ngày lập sổ: ${fdate(Date.now())}</div><div class="lgcg"><div><b>Người lập sổ</b><i>(Ký, ghi rõ họ tên)</i></div><div><b>Chủ cửa hàng</b><i>(Ký, ghi rõ họ tên, đóng dấu)</i></div></div></div></section>`;
+  }
+  return h+'</div>';
+}
+function lgPrint(){
+  const o=lgOpts(),html=lgHtml(o),land=o.land;
+  const shop=String(db.shop||'').replace(/["\\\n]/g,' ');
+  $('#pgprint').textContent=`@page{size:A4 ${land?'landscape':'portrait'};margin:${land?'10mm 10mm 14mm 20mm':'12mm 10mm 16mm 20mm'};@bottom-center{content:counter(page);font:10px Arial}@bottom-left{content:"${shop}";font:9px Arial;color:#555}}`;
+  $('#rc').className='doc lg';$('#rc').innerHTML=html;window.print();
+}
+/* ----- Giao diện ----- */
+function lgSetRange(key){
+  const now=Date.now(),d=new Date(now),y=d.getFullYear(),m=d.getMonth();let a,b;
+  const mon=lgMon(now);
+  if(key==='today'){a=lgD0(now);b=lgD1(now)}
+  else if(key==='yesterday'){a=lgD0(now-864e5);b=lgD1(now-864e5)}
+  else if(key==='thisweek'){a=mon;b=new Date(new Date(mon).getFullYear(),new Date(mon).getMonth(),new Date(mon).getDate()+7).getTime()-1}
+  else if(key==='lastweek'){const p=lgMon(mon-1);a=p;b=mon-1}
+  else if(key==='thismonth'){a=new Date(y,m,1).getTime();b=new Date(y,m+1,1).getTime()-1}
+  else if(key==='lastmonth'){a=new Date(y,m-1,1).getTime();b=new Date(y,m,1).getTime()-1}
+  else if(key==='thisyear'){a=new Date(y,0,1).getTime();b=new Date(y+1,0,1).getTime()-1}
+  else if(key==='lastyear'){a=new Date(y-1,0,1).getTime();b=new Date(y,0,1).getTime()-1}
+  else{const ts=[...db.invoices,...db.pays,...db.returns,...db.imports,...db.spays,...db.expenses].map(x=>x.time).filter(Boolean);a=ts.length?lgD0(Math.min(...ts)):lgD0(now);b=lgD1(now)}
+  lgS.from=a;lgS.to=b;lgS.key=key;
+}
+function lgOpts(){const o=Object.assign({},lgS.o);o.from=lgS.from;o.to=lgS.to;return o}
+function lgStat(){
+  const o=lgOpts(),days=lgBuild(o),ev=lgEvents(),A=lgAgg(days,ev,lgD0(o.from),o.to);
+  return days.length?`<b>${days.length}</b> ngày có phát sinh · <b>${A.saleN}</b> hóa đơn · doanh số <b>${lgNm(A.saleT)}</b> · thu <b>${lgNm(A.thu)}</b> · chi <b>${lgNm(A.chi)}</b> · nợ khách cuối kỳ <b>${lgNm(A.cClose)}</b>`:'Không có giao dịch nào trong khoảng này.';
+}
+function ledgerView(){
+  if(!lgS.from)lgSetRange(lgS.key||'thismonth');
+  const o=lgS.o,yrs=[],y0=new Date().getFullYear();for(let y=y0;y>=y0-6;y--)yrs.push(y);
+  const chip=(k,t)=>`<button type="button" class="${lgS.key===k?'on':''}" data-lg="r" data-k="${k}">${t}</button>`,ck=(id,t,v)=>`<label class="chk"><input type="checkbox" id="${id}" ${v?'checked':''}>${t}</label>`;
+  $('#main').innerHTML=`<div class="card lgcard"><h2 style="margin:0 0 4px">Sổ bán hàng</h2><div class="im">Sổ ghi chép từng ngày: ai mua gì, thu bao nhiêu, chi gì, còn nợ bao nhiêu, kèm tổng kết ngày, tuần, tháng. In ra đóng cuốn hoặc lưu PDF để lưu trữ.</div>
+  <div class="lgq"><b>Chọn kỳ ghi sổ</b><div class="ivf">${chip('today','Hôm nay')}${chip('yesterday','Hôm qua')}${chip('thisweek','Tuần này')}${chip('lastweek','Tuần trước')}${chip('thismonth','Tháng này')}${chip('lastmonth','Tháng trước')}${chip('thisyear','Năm nay')}${chip('lastyear','Năm trước')}${chip('all','Tất cả')}</div>
+  <div class="lgr"><label>Từ ngày<input type="date" id="lgf" value="${toLocal(lgS.from).slice(0,10)}"></label><label>Đến ngày<input type="date" id="lgt" value="${toLocal(lgS.to).slice(0,10)}"></label>
+  <label>Hoặc chọn tháng<select id="lgm"><option value="">—</option><option value="0">Cả năm</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">Tháng ${i+1}</option>`).join('')}</select></label><label>Năm<select id="lgy">${yrs.map(y=>`<option>${y}</option>`).join('')}</select></label></div></div>
+  <div class="lgq"><b>Trình bày</b><div class="lgo">${ck('lgdet','Chi tiết từng mặt hàng',o.det)}${ck('lgvoid','Ghi cả hóa đơn / phiếu đã hủy (để đối chiếu)',o.void)}${ck('lgwk','Tổng kết từng tuần',o.wk)}${ck('lgmo','Tổng kết từng tháng',o.mo)}${ck('lgcov','Trang bìa và chỗ ký xác nhận',o.cover)}${ck('lgemp','Gồm cả ngày không phát sinh',o.empty)}</div>
+  <div class="lgr"><label>Ngắt trang<select id="lgpb"><option value="none">Liên tục</option><option value="day">Mỗi ngày một trang</option><option value="week">Mỗi tuần một trang</option></select></label><label>Khổ giấy<select id="lgland"><option value="0">A4 dọc</option><option value="1">A4 ngang</option></select></label></div></div>
+  <div class="lgst2" id="lgstat"></div>
+  <div class="lgbtn"><button type="button" class="ghost" data-lg="prev">Xem trước</button><button type="button" class="pri" data-lg="print">In / Lưu PDF</button></div>
+  <div class="im" style="margin-top:6px">Khi in, nên bật “Đầu trang và chân trang” trong hộp thoại in của trình duyệt nếu muốn có số trang. Chừa lề trái 20mm để đóng cuốn.</div>
+  <div id="lgprev"></div></div>`;
+  $('#lgpb').value=o.pb;$('#lgland').value=o.land?'1':'0';$('#lgy').value=String(new Date(lgS.from).getFullYear());
+  $('#lgstat').innerHTML=lgStat();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lg]');if(!b||tab!=='ledger')return;
+  if(b.dataset.lg==='r'){lgSetRange(b.dataset.k);ledgerView()}
+  else if(b.dataset.lg==='prev'){lgSave();$('#lgprev').innerHTML='<div class="lgpv"><div class="lgpvi doc lg">'+lgHtml(lgOpts())+'</div></div>';$('#lgprev').scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(b.dataset.lg==='print'){lgSave();lgPrint()}});
+function lgSave(){const o=lgS.o;o.det=$('#lgdet').checked?1:0;o.void=$('#lgvoid').checked?1:0;o.wk=$('#lgwk').checked?1:0;o.mo=$('#lgmo').checked?1:0;o.cover=$('#lgcov').checked?1:0;o.empty=$('#lgemp').checked?1:0;o.pb=$('#lgpb').value;o.land=+$('#lgland').value;try{localStorage.setItem('bh_lgopt',JSON.stringify(o))}catch(e){}}
+document.addEventListener('change',e=>{if(tab!=='ledger'||!e.target.closest('.lgcard'))return;const t=e.target;
+  if(t.id==='lgf'||t.id==='lgt'){const a=$('#lgf').value,b=$('#lgt').value;if(a)lgS.from=new Date(a+'T00:00:00').getTime();if(b)lgS.to=new Date(b+'T23:59:59').getTime();lgS.key='';if(lgS.to<lgS.from)lgS.to=lgD1(lgS.from);ledgerView()}
+  else if(t.id==='lgm'||t.id==='lgy'){const m=$('#lgm').value,y=+$('#lgy').value;if(m===''){return}
+    if(m==='0'){lgS.from=new Date(y,0,1).getTime();lgS.to=new Date(y+1,0,1).getTime()-1}else{lgS.from=new Date(y,m-1,1).getTime();lgS.to=new Date(y,+m,1).getTime()-1}lgS.key='';ledgerView();$('#lgm').value=m;$('#lgy').value=String(y)}
+  else{lgSave();$('#lgstat').innerHTML=lgStat()}});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.tab)go(d.tab);
