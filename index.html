@@ -710,11 +710,15 @@ function norm(){
   db.moves.forEach(m=>{if(!m.alloc)m.alloc=[[bk(db.whs[0].id,''),m.qty]]});
   db.products.forEach(p=>{if(!p.bal)p.bal={[bk(db.whs[0].id,'')]:rd(p.stock)};const t=rd(Object.values(p.bal).reduce((a,v)=>a+v,0));if(t!==rd(p.stock)){const k=bk(db.defWh,'');p.bal[k]=rd((p.bal[k]||0)+p.stock-t)}});
   db.vat=db.vat||0;db.prefix=db.prefix||'HD';db.seqPN=db.seqPN||1;db.seqTH=db.seqTH||1;db.invoices.forEach(v=>{v.void=!!v.void});
+  db.dels=db.dels||[];db.invoices.filter(v=>v.void).forEach(v=>addDel(v,'Đã hủy trước khi cập nhật',v.voidTime||v.time));db.invoices=db.invoices.filter(v=>!v.void);
   if(!db.attrs)db.attrs=[{id:'a_size',name:'Kích thước',cat:'Gạch men',values:['30x60','40x40','60x60','80x80','60x120']},{id:'a_color',name:'Màu sắc',cat:'',values:['Trắng','Kem','Xám','Đen','Nâu','Xanh']},{id:'a_surf',name:'Bề mặt',cat:'Gạch men',values:['Bóng kiếng','Mờ','Nhám chống trơn','Vân đá','Vân gỗ']},{id:'a_cap',name:'Dung tích',cat:'Sơn nước',values:['1L','5L','18L']},{id:'a_ptype',name:'Loại sơn',cat:'Sơn nước',values:['Nội thất','Ngoại thất','Lót','Chống thấm']}];
   db.products.forEach(p=>{p.attrs=p.attrs||{};p.subs=p.subs||[];if(!p.units)p.units=p.box>0?[{name:p.unit==='m²'?'hộp':'thùng',per:p.box}]:[]});
   db.ver=5;
 }
 /* Nợ còn lại của một hóa đơn = nợ lúc bán − trừ khi trả hàng − đã thu nợ sau đó (v.debt giữ nguyên để báo cáo thu chi không bị lệch) */
+const invKey=v=>v.k||v.no+'|'+v.time;
+function addDel(v,reason,at){const id=invKey(v);if(db.dels.some(d=>d.id===id))return;
+  db.dels.unshift({id,no:v.no,time:v.time,delTime:at,reason,cname:v.cname||'Khách lẻ',total:v.total,paid:v.paid||0,debt:v.debt||0,staff:v.staff||'',items:v.items.map(i=>{const q=ln(i,'price');return{name:i.name+(i.note?' ['+i.note+']':''),q:q.q,u:q.u||'',pr:q.pr}})})}
 function debtRem(v){return Math.max(0,Math.round(((v.debt||0)-(v.debtCut||0)-(v.debtPaid||0))*100)/100)}
 /* Phân bổ tiền thu nợ vào các hóa đơn còn nợ của khách, cũ nhất trước */
 function allocDebt(cid,amt){
@@ -1390,7 +1394,7 @@ const live=()=>db.invoices.filter(v=>!v.void);
 const MT={cash:'Tiền mặt',bank:'Chuyển khoản',card:'Thẻ'};
 /* ---------- Danh sách hóa đơn: tìm kiếm, lọc, nhóm theo ngày, xem thêm ---------- */
 let ivQ='',ivR='',ivS='',ivN=20;
-const IVR=[['','Tất cả'],['today','Hôm nay'],['7d','7 ngày'],['month','Tháng này']],IVS=[['debt','Còn nợ'],['void','Đã hủy']],PPN={A4:'A4 dọc',A5:'A5 dọc',A5L:'A5 ngang',K80:'Nhiệt 80mm'},PPS={A4:'A4',A5:'A5',A5L:'A5 ngang',K80:'80mm'};
+const IVR=[['','Tất cả'],['today','Hôm nay'],['7d','7 ngày'],['month','Tháng này']],IVS=[['debt','Còn nợ']],PPN={A4:'A4 dọc',A5:'A5 dọc',A5L:'A5 ngang',K80:'Nhiệt 80mm'},PPS={A4:'A4',A5:'A5',A5L:'A5 ngang',K80:'80mm'};
 function ivFiltered(){
   const k=nz(ivQ).trim(),n=new Date(),d0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime();
   const t0=ivR==='today'?d0:ivR==='7d'?d0-6*864e5:ivR==='month'?new Date(n.getFullYear(),n.getMonth(),1).getTime():0;
@@ -1416,7 +1420,7 @@ function ivChips(){
   el.innerHTML=IVR.map(([k,l])=>`<button type="button" class="${ivR===k?'on':''}" data-ivr="${k}">${l}</button>`).join('')+'<i></i>'+IVS.map(([k,l])=>`<button type="button" class="${ivS===k?'on':''}" data-ivs="${k}">${l}</button>`).join('');
 }
 function drawInv(){
-  const el=$('#ivlist');if(!el)return;
+  const el=$('#ivlist');if(!el)return;drawDels();
   const L=ivFiltered(),shown=L.slice(0,ivN),dk=t=>{const d=new Date(t);return d.getFullYear()*400+d.getMonth()*32+d.getDate()},tot={};
   L.forEach(v=>{const g=tot[dk(v.time)]||(tot[dk(v.time)]={n:0,s:0,x:0});if(v.void)g.x++;else{g.n++;g.s+=v.total}});
   let last=null,h='';
@@ -1429,7 +1433,7 @@ function drawInv(){
 function invoices(){
   $('#main').innerHTML=`<div class="card"><div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input id="ivq" type="search" placeholder="Tìm số HĐ, tên khách, tên hàng…" autocomplete="off" value="${esc(ivQ)}" style="margin:0;flex:1;min-width:0"><button class="ghost" id="ppbtn" data-ppmenu title="Khổ giấy in" style="flex:none;margin:0;white-space:nowrap">🖨 ${PPS[db.paper||'A4']||'A4'}</button></div>
   <div class="ivf" id="ivchips"></div><div class="im" id="ivsum" style="margin:8px 2px 0;min-height:0"></div>
-  <div class="ivl" id="ivlist"></div></div>`;
+  <div class="ivl" id="ivlist"></div><div id="ivdel"></div></div>`;
   $('#ivq').oninput=ev=>{ivQ=ev.target.value;ivN=20;drawInv()};
   ivChips();drawInv();
 }
@@ -1440,19 +1444,28 @@ function popMenu(btn,id,html){
   m.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';
   m.style.top=(r.bottom+6+h>innerHeight?Math.max(8,r.top-h-6):r.bottom+6)+'px';return m;
 }
-function ivMenu(btn,no){popMenu(btn,'iv'+no,`<button data-sedit="${no}">Sửa hóa đơn</button><button class="dg" data-void="${no}">Hủy hóa đơn</button>`)}
+function ivMenu(btn,no){popMenu(btn,'iv'+no,`<button data-sedit="${no}">Sửa hóa đơn</button><button class="dg" data-void="${no}">Xóa hóa đơn</button>`)}
 function ppMenu(btn){
   const m=popMenu(btn,'pp',`<div class="pmh" style="border:0;margin-top:6px">Khổ giấy khi bấm In</div><div style="padding:0 8px 8px">${paperSel().replace('Khổ giấy in','')}</div>`);
   if(m)m.querySelector('select').addEventListener('change',e=>{btn.textContent='🖨 '+(PPS[e.target.value]||e.target.value)});
 }
 document.addEventListener('click',e=>{const c=e.target.closest('#ivlist .ic,#implist .ic');if(c&&!e.target.closest('button,a,select,input'))c.classList.toggle('open')});
-function voidInv(no){
+function voidInv(no){ /* xóa hẳn hóa đơn, chỉ giữ thông tin để tra cứu */
   const v=db.invoices.find(x=>x.no===no);if(!v||v.void)return;
-  if(v.items.some(i=>i.ret))return alert('Hóa đơn này đã có trả hàng nên không thể hủy. Các phiếu trả hàng vẫn được lưu trong lịch sử.');
-  if(!confirm(`Hủy hóa đơn ${no}? Hàng được trả lại kho. Hóa đơn vẫn được giữ trong lịch sử với trạng thái Đã hủy.`))return;
-  v.items.forEach(i=>{const p=prod(i.id);if(p){p.stock=rd(p.stock+i.qty);mv(p,'Hủy HĐ',i.qty,no,no,i.alloc?{alloc:i.alloc.map(([k,q])=>[k,-q])}:{})}});
+  if(v.items.some(i=>i.ret))return alert('Hóa đơn này đã có trả hàng nên không thể xóa. Hãy hủy phiếu trả hàng trước.');
+  const r=prompt(`XÓA HÓA ĐƠN ${no} (${money(v.total)})\nHàng được trả lại kho, phần còn nợ được trừ khỏi công nợ.${v.debtPaid>0?'\nLƯU Ý: đã thu '+money(v.debtPaid)+' cho đơn này, phiếu thu vẫn giữ nguyên.':''}\n\nNhập lý do xóa:`);
+  if(r===null)return;const reason=r.trim();if(!reason)return alert('Chưa xóa. Bạn cần nhập lý do.');
+  if(!db.invoices.includes(v))return alert('Dữ liệu vừa đồng bộ, hãy bấm xóa lại.');
+  v.items.forEach(i=>{const p=prod(i.id);if(p){p.stock=rd(p.stock+i.qty);mv(p,'Xóa HĐ',i.qty,reason,no,i.alloc?{alloc:i.alloc.map(([k,q])=>[k,-q])}:{})}});
   const c=db.customers.find(x=>x.id===v.cid);if(c)c.debt=Math.max(0,(c.debt||0)-debtRem(v));
-  v.void=true;v.voidTime=Date.now();save();invoices();
+  addDel(v,reason,Date.now());db.invoices=db.invoices.filter(x=>x!==v);save();invoices();toast('Đã xóa hóa đơn '+no);
+}
+let delOpen=false;
+function drawDels(){
+  const el=$('#ivdel');if(!el)return;const k=nz(ivQ);
+  const L=db.dels.filter(d=>!k||nz([d.no,d.cname,d.reason,...d.items.map(i=>i.name)].join(' ')).includes(k)).sort((a,b)=>b.delTime-a.delTime);
+  el.innerHTML=L.length?`<details ${delOpen?'open':''} style="margin-top:14px"><summary class="im" style="cursor:pointer;padding:8px 2px">🗑 Đơn đã xóa (${L.length})</summary>${L.slice(0,100).map(d=>`<details style="border-top:1px solid #ddd;padding:8px 2px"><summary class="im">${esc(d.no)} · ${esc(d.cname)} · ${money(d.total)}<br>Lý do: ${esc(d.reason)}</summary><div class="im">Lập: ${fmtT(d.time)}<br>Xóa: ${fmtT(d.delTime)}${d.staff?'<br>NV: '+esc(d.staff):''}<br>Đã trả: ${money(d.paid)} · Ghi nợ: ${money(d.debt)}</div>${d.items.map(i=>`<div class="im">${esc(i.name)} ×${i.q} ${esc(i.u)} · ${money(i.pr)}</div>`).join('')}</details>`).join('')}</details>`:'';
+  const t=el.querySelector('details');if(t)t.ontoggle=()=>{delOpen=t.open};
 }
 
 /* ---------- Báo cáo ---------- */
@@ -2791,7 +2804,7 @@ async function gPullTo(id){
 const jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const idbPut=(k,v)=>new Promise((ok,no)=>{const tx=idb.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=ok;tx.onerror=()=>no(tx.error)});
 function normObj(o){const k=db;db=o;try{norm()}finally{db=k}return o}
-const GCOLS=[['products',x=>x.id],['customers',x=>x.id],['suppliers',x=>x.id],['whs',x=>x.id],['locs',x=>x.id],['attrs',x=>x.id],['staff',x=>x.id],['expenses',x=>x.id],['counts',x=>x.id],['moves',x=>x.id],['invoices',x=>x.no],['spays',x=>x.id],['imports',x=>x.no],['returns',x=>x.no],['xfers',x=>x.no],['pays',x=>x.time+'|'+x.cid+'|'+x.amt],['spays',x=>x.time+'|'+x.sid+'|'+x.amt],['contractors',x=>x.id],['comms',x=>x.no]];
+const GCOLS=[['products',x=>x.id],['customers',x=>x.id],['suppliers',x=>x.id],['whs',x=>x.id],['locs',x=>x.id],['attrs',x=>x.id],['staff',x=>x.id],['expenses',x=>x.id],['counts',x=>x.id],['moves',x=>x.id],['invoices',x=>x.no],['spays',x=>x.id],['imports',x=>x.no],['returns',x=>x.no],['xfers',x=>x.no],['pays',x=>x.time+'|'+x.cid+'|'+x.amt],['spays',x=>x.time+'|'+x.sid+'|'+x.amt],['contractors',x=>x.id],['comms',x=>x.no],['dels',x=>x.id]];
 const GSEQ=['seq','seqPN','seqTH','seqKK','seqCK','seqTN','seqPT','seqHH'];
 /* gộp 1 bản ghi: tồn kho và công nợ cộng dồn chênh lệch, các trường khác lấy bên có thay đổi (cùng sửa một trường thì lấy máy này) */
 function gRec(b,l,r){
@@ -2854,6 +2867,7 @@ function gMerge(B,L,R){
   const pid=new Set(M.products.map(p=>p.id));
   M.moves=M.moves.filter(m=>pid.has(m.pid));
   ['invoices','imports','returns','xfers','counts','moves','pays','expenses','spays','comms'].forEach(c=>M[c].sort((a,b)=>(b.time||0)-(a.time||0)));
+  const gone=new Set(M.dels.map(d=>d.id));M.invoices=M.invoices.filter(v=>!gone.has(v.k||v.no+'|'+v.time));
   M.ver=5;
   return M;
 }
