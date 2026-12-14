@@ -133,7 +133,7 @@ input[type=radio],input[type=checkbox]{width:auto;margin:0 6px 0 0}
  .doc .dbt{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin-top:8px;align-items:start}.doc .dsum{width:100%}.doc .dsum div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}.doc .dsum .b{font-weight:700;font-size:1.1em;border-top:1px solid #000;padding-top:4px}
  .doc .dw{margin:8px 0}.doc .dsg{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:12px;page-break-inside:avoid}.doc .dsg div{min-height:120px}.doc .dsg i{display:block;font-size:.85em;color:#444}
  .doc .dft{text-align:center;margin-top:18px;font-size:.9em}
- .doc.a5,.doc.a5l{font-size:10.5px;line-height:1.35}.doc.a5 .dt,.doc.a5l .dt{font-size:1.35em}.doc.a5 .dh,.doc.a5l .dh{padding-bottom:5px;margin-bottom:5px}.doc.a5 .dp,.doc.a5l .dp{margin:4px 0 6px}.doc.a5 .dtb th,.doc.a5 .dtb td,.doc.a5l .dtb th,.doc.a5l .dtb td{padding:2px 5px}.doc.a5 .dsg,.doc.a5l .dsg{margin-top:6px}.doc.a5 .dsg div,.doc.a5l .dsg div{min-height:78px}.doc.a5 .dft,.doc.a5l .dft{margin-top:12px}
+ .doc.a5,.doc.a5l{font-size:10.5px;line-height:1.35}.doc.a5 .dt,.doc.a5l .dt{font-size:1.35em}.doc.a5 .dh,.doc.a5l .dh{padding-bottom:5px;margin-bottom:5px}.doc.a5 .dp,.doc.a5l .dp{margin:4px 0 6px}.doc.a5l .dtb th,.doc.a5l .dtb td{padding:2px 5px}.doc.a5 .dtb th,.doc.a5 .dtb td{padding:2px 3px}.doc.a5 .dsg,.doc.a5l .dsg{margin-top:6px}.doc.a5 .dsg div,.doc.a5l .dsg div{min-height:78px}.doc.a5 .dft,.doc.a5l .dft{margin-top:12px}
 }
 @media(max-width:900px){.sell{grid-template-columns:1fr}#cart{position:static}.form{grid-template-columns:1fr 1fr}}
 html{-webkit-text-size-adjust:100%}
@@ -958,7 +958,7 @@ function pay(){
     const c0=db.customers.find(x=>x.id===old.cid);if(c0)c0.debt=Math.max(0,(c0.debt||0)-debtRem(old));
   }
   const c=db.customers.find(x=>x.id===o.cid),debt=Math.max(0,t.total-pd);
-  const inv={no:old?old.no:(db.prefix||'HD')+String(db.seq++).padStart(4,'0'),time:T.t,
+  const inv={k:old&&old.k||uid(),no:old?old.no:(db.prefix||'HD')+String(db.seq++).padStart(4,'0'),time:T.t,
     items:o.lines.map(i=>{const p=prod(i.id),price=uprice(i);p.stock=rd(p.stock-i.qty);mv(p,old?'Bán (sau khi sửa HĐ)':'Bán',-i.qty,'Bán hàng');return{id:p.id,name:p.name,price,qty:i.qty,unit:p.unit,cat:p.cat,cost:p.cost,...(String(i.note||'').trim()?{note:String(i.note).trim()}:{}),...((i.u||0)>0?(()=>{const u=urates(p)[i.u];return{un:u.name,uq:rd(i.qty/u.rate),up:Math.round(price*u.rate)}})():{})}}),
     sub:t.sub,disc:t.d,fee:t.fee,vat:t.vat,vatp:t.vat?t.rate:0,staff:(db.staff.find(x=>x.id===o.staff&&!x.locked)||{}).name||'',total:t.total,paid:pd,change:Math.max(0,pd-t.total),cid:c?c.id:'',cname:c?c.name:'Khách lẻ',cphone:c?c.phone||'':'',caddr:c?c.addr||'':'',debt,
     method:o.pay,addr:o.ship?o.addr.trim():'',note:o.note.trim()};
@@ -2630,7 +2630,7 @@ function vnWords(n){
 }
 const moneyWords=n=>{const w=vnWords(n);return w.charAt(0).toUpperCase()+w.slice(1)+' đồng chẵn.'};
 function printDoc(c){
-  const pp=PAPERS[db.paper]||PAPERS.A4,e=esc,foot=e((c.foot||db.shopFoot||'Cảm ơn quý khách!').trim());
+  const pp=PAPERS[db.paper]||PAPERS.A4,cw=w=>pp.cls==='a5'?Math.round(parseFloat(w)*.78)+'mm':w,e=esc,foot=e((c.foot||db.shopFoot||'Cảm ơn quý khách!').trim());
   $('#pgprint').textContent='@page{'+pp.css+'}';$('#rc').className='doc '+pp.cls;
   if(pp.cls==='k80'){
     const r=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
@@ -2638,7 +2638,7 @@ function printDoc(c){
   }else{
     $('#rc').innerHTML=`<div class="dh"><div class="dshop"><b>${e(db.shop)}</b>${db.shopAddr?'<div>Địa chỉ: '+e(db.shopAddr)+'</div>':''}${db.shopPhone?'<div>Điện thoại: '+e(db.shopPhone)+'</div>':''}${db.shopTax?'<div>Mã số thuế: '+e(db.shopTax)+'</div>':''}</div><div class="dtt"><div class="dt">${c.title}</div><div>Số: <b>${e(c.no)}</b></div><div>Ngày: ${c.time}</div></div></div>
     <div class="dp">${c.parties.map(([l,v])=>`<div><span>${l}:</span> ${v}</div>`).join('')}</div>
-    <table class="dtb"><thead><tr><th style="width:9mm;text-align:center">STT</th>${c.cols.map(k=>`<th style="text-align:${k[1]||'left'}${k[2]?';width:'+k[2]:''}">${k[0]}</th>`).join('')}</tr></thead><tbody>${(()=>{let n=0;return c.rows.map(x=>x.g!==undefined?`<tr class="dgrp"><td colspan="${c.cols.length+1}">${x.g}</td></tr>`:x.tt?`<tr class="dsub"><td colspan="${c.cols.length}" style="text-align:right">${x.tt[0]}</td><td style="text-align:right">${x.tt[1]}</td></tr>`:`<tr><td style="text-align:center">${++n}</td>${x.c.map((t,j)=>`<td style="text-align:${c.cols[j][1]||'left'}">${t}</td>`).join('')}</tr>`).join('')})()}</tbody></table>
+    <table class="dtb"><thead><tr><th style="width:${pp.cls==='a5'?7:9}mm;text-align:center">STT</th>${c.cols.map(k=>`<th style="text-align:${k[1]||'left'}${k[2]?';width:'+cw(k[2]):''}">${k[0]}</th>`).join('')}</tr></thead><tbody>${(()=>{let n=0;return c.rows.map(x=>x.g!==undefined?`<tr class="dgrp"><td colspan="${c.cols.length+1}">${x.g}</td></tr>`:x.tt?`<tr class="dsub"><td colspan="${c.cols.length}" style="text-align:right">${x.tt[0]}</td><td style="text-align:right">${x.tt[1]}</td></tr>`:`<tr><td style="text-align:center">${++n}</td>${x.c.map((t,j)=>`<td style="text-align:${c.cols[j][1]||'left'}">${t}</td>`).join('')}</tr>`).join('')})()}</tbody></table>
     <div class="dbt"><div class="dleft">${c.words!=null?'<div class="dw"><b>'+(c.wl||'Bằng chữ')+':</b> '+e(moneyWords(c.words))+'</div>':''}${c.note?'<div><b>Ghi chú:</b> '+e(c.note)+'</div>':''}${c.bank&&db.shopBank?'<div><b>Tài khoản ngân hàng:</b> '+e(db.shopBank)+'</div>':''}</div><div class="dsum">${c.sums.map(([l,v,b])=>`<div class="${b?'b':''}"><span>${l}</span><span>${v}</span></div>`).join('')}</div></div>
     <div class="dsg">${c.sign.map(t=>`<div><b>${t}</b><i>(Ký, ghi rõ họ tên)</i></div>`).join('')}</div>
     <div class="dft">${foot}</div>`;
@@ -2753,7 +2753,11 @@ async function gUp(id,body){
   return r.json();
 }
 async function gPush(id){
-  const seq=gSeq,body=JSON.stringify(db),r=await gUp(id,body);
+  let dev=LS('bh_gdev');if(!dev){dev=uid();LS('bh_gdev',dev)}
+  db._mk={...db._mk,[dev]:uid()};
+  const seq=gSeq,body=JSON.stringify(db);
+  if(idb)await idbPut('pending',JSON.parse(body)).catch(()=>{});
+  const r=await gUp(id,body);
   LS('bh_gfid',r.id);LS('bh_gver',String(r.version));
   if(idb)await idbPut('base',JSON.parse(body)).catch(()=>{}); /* bản gốc để gộp ở lần sau */
   if(seq===gSeq)LS('bh_gdirty','0');
@@ -2801,13 +2805,14 @@ function gRec(b,l,r){
   });
   return o;
 }
+const gSame=(a,b)=>a.k&&b.k?a.k===b.k:a.time===b.time&&(a.cid||a.sid||'')===(b.cid||b.sid||'');
 /* phiếu do máy này lập trùng số với phiếu máy kia lập: đổi số phiếu của máy này, sửa các tham chiếu */
 function gRenum(B,L,R){
   const map={};
   [['invoices','seq'],['pays','seqPT'],['spays','seqTN'],['imports','seqPN'],['returns','seqTH'],['xfers','seqCK'],['counts','seqKK'],['comms','seqHH']].forEach(([c,sf])=>{
-    const bn=new Set(B[c].map(x=>x.no)),rn=new Set(R[c].map(x=>x.no)),used=new Set([...L[c].map(x=>x.no),...rn]);
+    const bn=new Set(B[c].map(x=>x.no)),rm=new Map(R[c].map(x=>[x.no,x])),rn=new Set(rm.keys()),used=new Set([...L[c].map(x=>x.no),...rn]);
     let seq=Math.max(L[sf]||1,R[sf]||1);
-    L[c].filter(x=>x.no&&!bn.has(x.no)&&rn.has(x.no)).sort((a,b)=>a.time-b.time).forEach(x=>{
+    L[c].filter(x=>x.no&&!bn.has(x.no)&&rn.has(x.no)&&!gSame(x,rm.get(x.no))).sort((a,b)=>a.time-b.time).forEach(x=>{
       const pre=x.no.replace(/\d+$/,'');let n;
       do{n=pre+String(seq++).padStart(4,'0')}while(used.has(n));
       used.add(n);map[x.no]=n;x.no=n;
@@ -2838,7 +2843,7 @@ function gMerge(B,L,R){
     const b=idx(B[c]),l=idx(L[c]),r=idx(R[c]),out=[];
     new Set([...r.keys(),...l.keys()]).forEach(k=>{
       const bv=b.get(k),lv=l.get(k),rv=r.get(k);let v=null;
-      if(bv===undefined)v=rv!==undefined?rv:lv;
+      if(bv===undefined)v=rv===undefined||(lv&&((lv.edited||0)>(rv.edited||0)||(lv.void&&!rv.void)))?lv:rv;
       else if(lv&&rv)v=gRec(bv,lv,rv);
       else if(rv)v=jeq(rv,bv)?null:rv;      /* máy này xóa, máy kia không đụng tới -> xóa */
       else if(lv)v=jeq(lv,bv)?null:lv;
@@ -2859,10 +2864,12 @@ async function gMergePush(id,base){
     const m=await gMeta(id),rem=await gDown(id);
     if(!rem||!rem.products||!rem.invoices)throw new Error('File trên Drive không đúng định dạng dữ liệu bán hàng.');
     normObj(rem);
+    const dev=LS('bh_gdev'),pd=idb?await idbGet('pending').catch(()=>null):null;
+    if(pd&&dev&&rem._mk&&pd._mk&&rem._mk[dev]===pd._mk[dev])base=pd; /* Drive đã nhận lần tải trước của máy này */
     const copy=o=>JSON.parse(JSON.stringify(o)),remC=copy(rem);
     const M=gMerge(normObj(copy(base)),copy(db),rem);
     if(idb)await idbPut('premerge',db).catch(()=>{});
-    gApply(M);LS('bh_gver',String(m.version));gSeq++;LS('bh_gdirty','1');
+    gApply(M);if(idb)await idbPut('base',remC).catch(()=>{});LS('bh_gver',String(m.version));gSeq++;LS('bh_gdirty','1');
     const m2=await gMeta(id);
     if(m2.version!==m.version){base=remC;continue} /* máy khác vừa đẩy thêm: gộp lại */
     await gPush(id);
