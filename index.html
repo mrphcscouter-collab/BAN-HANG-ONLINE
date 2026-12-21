@@ -714,6 +714,7 @@ function norm(){
   db.locs=db.locs||[];db.xfers=db.xfers||[];db.seqCK=db.seqCK||1;db.defWh=db.defWh||db.whs[0].id;db.saleWh=db.saleWh||db.whs[0].id;
   db.moves.forEach(m=>{if(!m.alloc)m.alloc=[[bk(db.whs[0].id,''),m.qty]]});
   db.products.forEach(p=>{if(!p.bal)p.bal={[bk(db.whs[0].id,'')]:rd(p.stock)};const t=rd(Object.values(p.bal).reduce((a,v)=>a+v,0));if(t!==rd(p.stock)){const k=bk(db.defWh,'');p.bal[k]=rd((p.bal[k]||0)+p.stock-t)}});
+  applyKnownFixes(db);
   db.vat=db.vat||0;db.prefix=db.prefix||'HD';db.seqPN=db.seqPN||1;db.seqTH=db.seqTH||1;db.invoices.forEach(v=>{v.void=!!v.void});
   db.dels=db.dels||[];db.invoices.filter(v=>v.void).forEach(v=>addDel(v,'Đã hủy trước khi cập nhật',v.voidTime||v.time));db.invoices=db.invoices.filter(v=>!v.void);
   if(!db.attrs)db.attrs=[{id:'a_size',name:'Kích thước',cat:'Gạch men',values:['30x60','40x40','60x60','80x80','60x120']},{id:'a_color',name:'Màu sắc',cat:'',values:['Trắng','Kem','Xám','Đen','Nâu','Xanh']},{id:'a_surf',name:'Bề mặt',cat:'Gạch men',values:['Bóng kiếng','Mờ','Nhám chống trơn','Vân đá','Vân gỗ']},{id:'a_cap',name:'Dung tích',cat:'Sơn nước',values:['1L','5L','18L']},{id:'a_ptype',name:'Loại sơn',cat:'Sơn nước',values:['Nội thất','Ngoại thất','Lót','Chống thấm']}];
@@ -736,6 +737,27 @@ function syncDebts(o){
     (list||[]).forEach(x=>{if(!has[x.id])return;const t=Math.round((sum[x.id]||0)*100)/100;if(Math.abs((x.debt||0)-t)>0.005){x.debt=t;n++}});
   };
   fix(o.customers,o.invoices,'cid');fix(o.suppliers,o.imports,'sid');
+  return n;
+}
+/* Hoàn lại số lượng bị trừ/cộng TRÙNG do lỗi gộp dữ liệu cũ (chủ cửa hàng đã xác nhận ngày 21/12/2026).
+   Mỗi bản sửa có MÃ CỐ ĐỊNH: máy nào chạy trước cũng chỉ ghi đúng một bản ghi, các máy khác gộp vào không bị làm lần hai. */
+const KNOWN_FIXES=[
+  ['mwd8yg195ald',-18,'Hoàn lại tồn bị nhân đôi do lỗi gộp dữ liệu (phiếu nhập PN0056, hóa đơn HD0231-HD0233)'],
+  ['mvyvw3fk6omf',3.6,'Hoàn lại số lượng bị trừ trùng do lỗi gộp dữ liệu (HD0230)'],
+  ['mv4rmlevpz82',4,'Hoàn lại số lượng bị trừ trùng do lỗi gộp dữ liệu (HD0231)'],
+  ['mw3ocluuwmrb',0.05,'Hoàn lại số lượng bị trừ trùng do lỗi gộp dữ liệu (HD0231)'],
+  ['mvnu7dwu72er',1,'Hoàn lại số lượng bị trừ trùng do lỗi gộp dữ liệu (HD0217)']
+];
+function applyKnownFixes(o){
+  let n=0;const have=new Set((o.moves||[]).map(m=>m.id));
+  KNOWN_FIXES.forEach(([pid,q,why])=>{
+    const mid='fix20261221_'+pid;if(have.has(mid))return;
+    const p=(o.products||[]).find(x=>x.id===pid);if(!p)return;
+    const k=bk(o.defWh||(o.whs&&o.whs[0]&&o.whs[0].id)||'main','');
+    p.stock=rd(p.stock+q);p.bal=p.bal||{};const v=rd((p.bal[k]||0)+q);if(v)p.bal[k]=v;else delete p.bal[k];
+    o.moves.unshift({id:mid,time:1797852000000,pid,name:p.name,unit:p.unit,type:'Điều chỉnh',qty:q,before:rd(p.stock-q),after:rd(p.stock),cost:p.cost||0,ref:'',user:'Hệ thống',note:why,alloc:[[k,q]]});
+    n++;
+  });
   return n;
 }
 /* Phân bổ tiền thu nợ vào các hóa đơn còn nợ của khách, cũ nhất trước */
@@ -2898,6 +2920,20 @@ function gMerge(B,L,R){
     });
     M[c]=out;
   });
+  /* Tồn kho và tồn theo vị trí: lấy số của máy này rồi cộng thêm ĐÚNG những biến động (theo mã) mà máy kia có còn máy này chưa có.
+     Mọi thay đổi tồn đều có một bản ghi sổ kho mã riêng, nên cách này không dùng bản gốc: gộp lại bao nhiêu lần cũng không bị cộng đôi. */
+  {
+    const lm=new Set((L.moves||[]).map(m=>m.id)),add={};
+    (R.moves||[]).forEach(m=>{if(!lm.has(m.id))(add[m.pid]=add[m.pid]||[]).push(m)});
+    const lp=new Map((L.products||[]).map(p=>[p.id,p])),rp=new Set((R.products||[]).map(p=>p.id));
+    M.products.forEach(p=>{
+      const l=lp.get(p.id);if(!l||!rp.has(p.id))return;
+      const a=add[p.id]||[];
+      p.stock=rd((l.stock||0)+a.reduce((t,m)=>t+(m.qty||0),0));
+      const bal={...(l.bal||{})};a.forEach(m=>(m.alloc||[]).forEach(([k,q])=>{bal[k]=rd((bal[k]||0)+q)}));
+      Object.keys(bal).forEach(k=>{if(!bal[k])delete bal[k]});p.bal=bal;
+    });
+  }
   const pid=new Set(M.products.map(p=>p.id));
   M.moves=M.moves.filter(m=>pid.has(m.pid));
   ['invoices','imports','returns','xfers','counts','moves','pays','expenses','spays','comms'].forEach(c=>M[c].sort((a,b)=>(b.time||0)-(a.time||0)));
