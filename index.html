@@ -699,6 +699,7 @@ function norm(){
     for(const v of L){if(ex<=0.005)break;const t=Math.min(debtRem(v),ex);v.debtPaid=Math.round(((v.debtPaid||0)+t)*100)/100;ex-=t}
   })}
   if(!db.debtAllocS){db.debtAllocS=1;(db.suppliers||[]).forEach(sp=>rebalDebt(db.imports.filter(i=>i.sid===sp.id),sp.debt||0))}
+  syncDebts(db); /* công nợ luôn khớp chứng từ */
   db.products.forEach(p=>{p.status=p.status||'on';p.barcode=p.barcode||'';p.created=p.created||Date.now()});
   if((db.ver||0)<3){ /* v2 -> v3: mọi biến động có mã sản phẩm; tồn đầu kỳ để sổ kho cộng ra đúng tồn hiện tại */
     const by={},net={};db.products.forEach(p=>by[p.name]=p);
@@ -724,6 +725,19 @@ const invKey=v=>v.k||v.no+'|'+v.time;
 function addDel(v,reason,at){const id=invKey(v);if(db.dels.some(d=>d.id===id))return;
   db.dels.unshift({id,no:v.no,time:v.time,delTime:at,reason,cname:v.cname||'Khách lẻ',total:v.total,paid:v.paid||0,debt:v.debt||0,staff:v.staff||'',items:v.items.map(i=>{const q=ln(i,'price');return{name:i.name+(i.note?' ['+i.note+']':''),q:q.q,u:q.u||'',pr:q.pr}})})}
 function debtRem(v){return Math.max(0,Math.round(((v.debt||0)-(v.debtCut||0)-(v.debtPaid||0))*100)/100)}
+/* Công nợ khách / nhà cung cấp là số SUY RA được: bằng tổng nợ còn lại của các hóa đơn / phiếu nhập chưa hủy.
+   Luôn tính lại từ chứng từ thay vì cộng dồn chênh lệch, nên dù gộp dữ liệu giữa các máy có sai sót cũng không thể làm lệch công nợ.
+   Khách / NCC chưa có chứng từ nào thì giữ nguyên số đang có. Trả về số người được chỉnh. */
+function syncDebts(o){
+  let n=0;
+  const fix=(list,docs,key)=>{
+    const sum={},has={};
+    (docs||[]).forEach(v=>{const id=v[key];if(!id)return;has[id]=1;if(!v.void)sum[id]=(sum[id]||0)+debtRem(v)});
+    (list||[]).forEach(x=>{if(!has[x.id])return;const t=Math.round((sum[x.id]||0)*100)/100;if(Math.abs((x.debt||0)-t)>0.005){x.debt=t;n++}});
+  };
+  fix(o.customers,o.invoices,'cid');fix(o.suppliers,o.imports,'sid');
+  return n;
+}
 /* Phân bổ tiền thu nợ vào các hóa đơn còn nợ của khách, cũ nhất trước */
 function allocDebt(cid,amt){
   const out=[];let left=amt;
@@ -748,6 +762,7 @@ function flush(){
 addEventListener('pagehide',flush);addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 async function boot(){
   try{idb=await idbOpen();db=(await idbGet('db'))||{};await imgLoad()}catch(e){idb=null;db={}}
+  if(idb&&!LS('bh_pendfix')){try{await idbPut('pending',null)}catch(e){}LS('bh_pendfix','1')} /* một lần: bỏ bản chờ cũ do phiên bản trước để lại, nó từng làm gộp dữ liệu bị cộng đôi */
   if(!db.products)db=load(); /* lần đầu: lấy từ localStorage (bản cũ) hoặc dữ liệu mẫu */
   norm();orderSeq=0;orders=[newOrder()];cur=0;save();booting=false;go('sell');gInit();
   if(db.invoices.length&&(!db.lastBackup||Date.now()-db.lastBackup>7*864e5))setTimeout(()=>toast('Đã hơn 7 ngày chưa sao lưu. Vào Cài đặt để sao lưu dữ liệu.'),1200);
@@ -2122,7 +2137,7 @@ function custView(){
   $('#main').innerHTML=`${custHist()}
   <div class="card"><div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input id="cq" type="search" value="${esc(custQ)}" placeholder="Tìm khách hàng…" autocomplete="off" style="margin:0;flex:1;min-width:0"><button class="pri" data-addcust style="flex:none;margin:0;white-space:nowrap">+ Thêm khách</button></div>
    <div class="ivf" id="cchips"><button type="button" class="${custF?'':'on'}" data-cf="">Tất cả (${db.customers.length})</button><button type="button" class="${custF==='debt'?'on':''}" data-cf="debt">Đang nợ (${nd})</button></div>
-   <div class="im" id="csum" style="margin:8px 2px 0">${db.customers.length} khách · tổng nợ <b style="color:${debt>0?'var(--red)':'inherit'}">${money(debt)}</b></div>
+   <div class="im" id="csum" style="margin:8px 2px 0;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>${db.customers.length} khách · tổng nợ <b style="color:${debt>0?'var(--red)':'inherit'}">${money(debt)}</b></span><button type="button" class="ghost" data-recalcdebt style="margin:0;white-space:nowrap" title="Đối chiếu số nợ của từng khách với các hóa đơn còn nợ">Tính lại công nợ từ hoá đơn</button></div>
    <div class="ivl" id="clist" style="margin-top:10px">${custList()}</div></div>
   <div class="card"><h2>Lịch sử thu nợ</h2><div class="ivl" style="margin-top:8px">${db.pays.slice(0,30).map(x=>`<div class="ic"><div class="ih"><span><b class="ino">${esc(x.no||'—')}</b> <span class="im">· ${fmtT(x.time)}</span></span><b class="itot">${money(x.amt)}</b></div><div class="ics"><b>${esc(x.name)}</b> <span class="im">· ${esc(MT[x.method]||'Tiền mặt')}</span></div>${x.alloc&&x.alloc.length?`<div class="im">Thu cho: ${x.alloc.map(a=>esc(a[0])+' ('+money(a[1])+')').join(', ')}</div>`:''}${x.note?`<div class="im">${esc(x.note)}</div>`:''}<div class="iac"><button class="ghost" data-ptprint="${esc(x.no||'')}">In</button></div></div>`).join('')||'<div class="empty" style="grid-column:1/-1">Chưa có lần thu nợ nào.</div>'}</div></div>`;
   $('#cq').oninput=ev=>{custQ=ev.target.value;$('#clist').innerHTML=custList()};
@@ -2135,6 +2150,18 @@ function custList(){
    ${c.phone?`<div class="ics">📞 ${esc(c.phone)}${dg?` <a class="cb" href="tel:${dg}">Gọi</a><a class="cb" href="https://zalo.me/${dg}" target="_blank" rel="noopener">Zalo</a>`:''}</div>`:''}${c.addr?`<div class="ics">📍 ${esc(c.addr)}</div>`:''}${c.note?`<div class="im">${esc(c.note)}</div>`:''}
    <div class="im">Đã mua: <b>${money(buy)}</b></div>
    <div class="iac">${c.debt>0?`<button class="pri" data-paydebt="${c.id}">Thu nợ</button>`:''}<button class="ghost" data-hist="${c.id}">Lịch sử</button><button class="ghost pmb" data-cmenu="${c.id}" title="Thêm" aria-label="Thêm">⋯</button></div></div>`}).join('')||'<div class="empty" style="grid-column:1/-1">'+(custQ||custF?'Không tìm thấy khách phù hợp.':'Chưa có khách hàng. Bấm "+ Thêm khách" để theo dõi lịch sử mua và ghi nợ.')+'</div>';
+}
+/* Tính lại công nợ khách = tổng nợ còn lại của các hóa đơn chưa hủy; xem trước chênh lệch rồi mới áp dụng */
+function recalcDebt(){
+  const sum={};
+  db.invoices.forEach(v=>{if(!v.void&&v.cid)sum[v.cid]=(sum[v.cid]||0)+debtRem(v)});
+  const diff=db.customers.map(c=>({c,now:c.debt||0,fix:Math.round((sum[c.id]||0)*100)/100})).filter(x=>Math.abs(x.now-x.fix)>0.005);
+  if(!diff.length)return toast('Công nợ của tất cả khách đã khớp với hóa đơn.');
+  const lines=diff.slice(0,15).map(x=>'• '+x.c.name+': '+money(x.now)+' → '+money(x.fix)).join('\n')+(diff.length>15?'\n… và '+(diff.length-15)+' khách khác':'');
+  if(!confirm('Có '+diff.length+' khách lệch công nợ so với hóa đơn:\n\n'+lines+'\n\nCập nhật về số tính từ hóa đơn?\n(Lưu ý: khách có nợ đầu kỳ nhập tay, không có hóa đơn, sẽ về 0.)'))return;
+  diff.forEach(x=>{x.c.debt=x.fix});
+  save();custView();
+  toast('Đã tính lại công nợ cho '+diff.length+' khách.');
 }
 function cMenu(btn,id){popMenu(btn,'c'+id,`<button data-stm="${id}">In bảng kê công nợ</button><button data-editc="${id}">Sửa thông tin</button><button class="dg" data-delc="${id}">Xóa khách</button>`)}
 function custForm(id){
@@ -2778,7 +2805,7 @@ async function gPush(id){
   if(idb)await idbPut('pending',JSON.parse(body)).catch(()=>{});
   const r=await gUp(id,body);
   LS('bh_gfid',r.id);LS('bh_gver',String(r.version));
-  if(idb)await idbPut('base',JSON.parse(body)).catch(()=>{}); /* bản gốc để gộp ở lần sau */
+  if(idb){await idbPut('base',JSON.parse(body)).catch(()=>{});await idbPut('pending',null).catch(()=>{})} /* bản gốc để gộp ở lần sau; lần đẩy đã hoàn tất nên xóa bản chờ */
   if(seq===gSeq)LS('bh_gdirty','0');
 }
 function gApply(d){
@@ -2803,7 +2830,7 @@ function gApply(d){
 }
 async function gPullTo(id){
   const m=await gMeta(id),d=await gDown(id);
-  gApply(d);if(idb)await idbPut('base',db).catch(()=>{});LS('bh_gfid',id);LS('bh_gver',String(m.version));LS('bh_gdirty','0');gSeq++;
+  gApply(d);if(idb){await idbPut('base',db).catch(()=>{});await idbPut('pending',null).catch(()=>{})}LS('bh_gfid',id);LS('bh_gver',String(m.version));LS('bh_gdirty','0');gSeq++;
 }
 
 /*MERGE_START*/
@@ -2813,15 +2840,16 @@ function normObj(o){const k=db;db=o;try{norm()}finally{db=k}return o}
 const GCOLS=[['products',x=>x.id],['customers',x=>x.id],['suppliers',x=>x.id],['whs',x=>x.id],['locs',x=>x.id],['attrs',x=>x.id],['staff',x=>x.id],['expenses',x=>x.id],['counts',x=>x.id],['moves',x=>x.id],['invoices',x=>x.no],['spays',x=>x.id],['imports',x=>x.no],['returns',x=>x.no],['xfers',x=>x.no],['pays',x=>x.time+'|'+x.cid+'|'+x.amt],['spays',x=>x.time+'|'+x.sid+'|'+x.amt],['contractors',x=>x.id],['comms',x=>x.no],['dels',x=>x.id]];
 const GSEQ=['seq','seqPN','seqTH','seqKK','seqCK','seqTN','seqPT','seqHH'];
 /* gộp 1 bản ghi: tồn kho và công nợ cộng dồn chênh lệch, các trường khác lấy bên có thay đổi (cùng sửa một trường thì lấy máy này) */
-function gRec(b,l,r){
+function gRec(b,l,r,col){
   const o={};
   new Set([...Object.keys(l),...Object.keys(r)]).forEach(k=>{
     let v;
-    if(k==='stock'||k==='debt')v=rd((r[k]||0)+(l[k]||0)-(b[k]||0));
-    else if(k==='bal'){v={};const B=b.bal||{},L=l.bal||{},R=r.bal||{};new Set([...Object.keys(L),...Object.keys(R)]).forEach(x=>{const n=rd((R[x]||0)+(L[x]||0)-(B[x]||0));if(n)v[x]=n})}
+    if((col==='products'&&k==='stock')||((col==='customers'||col==='suppliers')&&k==='debt')||((col==='invoices'||col==='imports')&&(k==='debtPaid'||k==='debtCut')))v=rd((r[k]||0)+(l[k]||0)-(b[k]||0));
+    else if(col==='products'&&k==='bal'){v={};const B=b.bal||{},L=l.bal||{},R=r.bal||{};new Set([...Object.keys(L),...Object.keys(R)]).forEach(x=>{const n=rd((R[x]||0)+(L[x]||0)-(B[x]||0));if(n)v[x]=n})}
     else v=jeq(l[k],b[k])?r[k]:l[k];
     if(v!==undefined)o[k]=v;
   });
+  if(col==='invoices'||col==='imports'){const mx=Math.max(0,(o.debt||0)-(o.debtCut||0));if(o.debtPaid!==undefined)o.debtPaid=Math.max(0,Math.min(o.debtPaid,mx));if(o.debtCut!==undefined)o.debtCut=Math.max(0,Math.min(o.debtCut,o.debt||0))}
   return o;
 }
 const gSame=(a,b)=>a.k&&b.k?a.k===b.k:a.time===b.time&&(a.cid||a.sid||'')===(b.cid||b.sid||'');
@@ -2863,7 +2891,7 @@ function gMerge(B,L,R){
     new Set([...r.keys(),...l.keys()]).forEach(k=>{
       const bv=b.get(k),lv=l.get(k),rv=r.get(k);let v=null;
       if(bv===undefined)v=rv===undefined||(lv&&((lv.edited||0)>(rv.edited||0)||(lv.void&&!rv.void)))?lv:rv;
-      else if(lv&&rv)v=gRec(bv,lv,rv);
+      else if(lv&&rv)v=gRec(bv,lv,rv,c);
       else if(rv)v=jeq(rv,bv)?null:rv;      /* máy này xóa, máy kia không đụng tới -> xóa */
       else if(lv)v=jeq(lv,bv)?null:lv;
       if(v)out.push(v);
@@ -2885,11 +2913,11 @@ async function gMergePush(id,base){
     if(!rem||!rem.products||!rem.invoices)throw new Error('File trên Drive không đúng định dạng dữ liệu bán hàng.');
     normObj(rem);
     const dev=LS('bh_gdev'),pd=idb?await idbGet('pending').catch(()=>null):null;
-    if(pd&&dev&&rem._mk&&pd._mk&&rem._mk[dev]===pd._mk[dev])base=pd; /* Drive đã nhận lần tải trước của máy này */
+    if(pd&&pd.products&&dev&&rem._mk&&pd._mk&&rem._mk[dev]===pd._mk[dev])base=pd; /* chỉ khi lần đẩy trước đã tới Drive nhưng máy này chưa kịp ghi nhận (mất mạng giữa chừng) */
     const copy=o=>JSON.parse(JSON.stringify(o)),remC=copy(rem);
     const M=gMerge(normObj(copy(base)),copy(db),rem);
     if(idb)await idbPut('premerge',db).catch(()=>{});
-    gApply(M);if(idb)await idbPut('base',remC).catch(()=>{});LS('bh_gver',String(m.version));gSeq++;LS('bh_gdirty','1');
+    gApply(M);if(idb){await idbPut('base',remC).catch(()=>{});await idbPut('pending',null).catch(()=>{})}LS('bh_gver',String(m.version));gSeq++;LS('bh_gdirty','1');
     const m2=await gMeta(id);
     if(m2.version!==m.version){base=remC;continue} /* máy khác vừa đẩy thêm: gộp lại */
     await gPush(id);
@@ -3650,6 +3678,7 @@ document.addEventListener('click',e=>{
   else if(d.wmenu)whMenu(b,d.wmenu)
   else if(d.count)countStock(d.count);
   else if('addcust' in d)custForm();
+  else if('recalcdebt' in d)recalcDebt();
   else if(d.editc)custForm(d.editc);
   else if(d.cmenu)cMenu(b,d.cmenu);
   else if('cf' in d){custF=d.cf;custView()}
