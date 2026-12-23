@@ -643,6 +643,17 @@ nav button[data-tab=comm]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .cmrm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:8px;border-top:.5px solid var(--line);font-size:13px;color:var(--mute)}.cmchip{margin:0;border:0;background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 11px;min-height:30px;font-size:13px}
 .cmbox textarea{width:100%;box-sizing:border-box;min-height:76px;font:inherit;font-size:16px;padding:10px 14px;border:1px solid transparent;border-radius:12px;background:var(--fill);color:inherit;resize:vertical;margin-top:4px}
 .cmmem{display:flex;align-items:center;gap:8px;margin:6px 2px 20px;font-size:14px}.cmmem input{width:20px;height:20px;margin:0}
+
+/* trả hàng nhiều hóa đơn */
+.rchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.rchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ac);background:var(--acl,#f0f8f7);color:var(--ac);border-radius:999px;padding:3px 6px 3px 12px;font-size:14px}
+.rchip small{color:var(--mute)}.rchip .x{font-size:18px;padding:0 7px;color:var(--ac);min-height:0}
+.rpa{border:1px dashed var(--line);border-radius:12px;padding:10px;margin:10px 0;background:#fafbfc}
+.rinv{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;background:#fff}
+.rinv .rh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.rinv .rb{display:flex;gap:6px}.rinv .rb button{min-height:34px;padding:4px 14px;font-size:13px}
+.rsum{border:1px solid var(--ac);border-radius:12px;padding:12px;margin-top:14px;background:var(--acl,#f0f8f7)}
+.rsr{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
 </style>
 <input type="file" id="file" accept=".json" hidden>
 <input type="file" id="fcsv" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
@@ -1051,11 +1062,11 @@ function printImport(no){
     sums:[...((x.fees||[]).length||x.disc>0?[['Cộng tiền hàng',money(Math.round(x.items.reduce((t,i)=>t+i.qty*i.cost,0)))],x.disc>0&&['Chiết khấu'+(x.discT&&x.discT.endsWith('%')?' '+esc(x.discT):''),'-'+money(x.disc)],...(x.fees||[]).map(f=>[esc(f.label),money(f.amt)])]:[]),['TỔNG TIỀN NHẬP',money(x.total),1],x.debt&&['Đã thanh toán',money(x.paid||0)],x.debt&&['Còn nợ nhà cung cấp',money(x.debt)]].filter(Boolean),words:x.total,note:x.note,sign:['Người giao hàng','Thủ kho','Người lập phiếu'],foot:' '});
 }
 function printReturn(no){
-  const x=db.returns.find(z=>z.no===no);if(!x)return;const v=db.invoices.find(z=>z.no===x.inv)||{},cu=db.customers.find(z=>z.id===v.cid)||{},ph=v.cphone||cu.phone||'',gt=Math.round(x.items.reduce((t,i)=>t+i.qty*i.price,0));
+  const x=db.returns.find(z=>z.no===no);if(!x)return;const v=db.invoices.find(z=>z.no===retInvNos(x)[0])||{},cu=db.customers.find(z=>z.id===v.cid)||{},ph=v.cphone||cu.phone||'',gt=Math.round(x.items.reduce((t,i)=>t+i.qty*i.price,0)),mi=retInvNos(x).length>1;
   printDoc({title:'PHIẾU TRẢ HÀNG',no:x.no,time:fmtT(x.time),
-    parties:[['Khách hàng',esc(x.cname||v.cname||'Khách lẻ')],ph&&['Điện thoại',esc(ph)],['Theo hóa đơn',esc(x.inv)],x.note&&['Lý do',esc(x.note)],x.edited&&['Đã sửa lúc',fmtT(x.edited)]].filter(Boolean),
+    parties:[['Khách hàng',esc(x.cname||v.cname||'Khách lẻ')],ph&&['Điện thoại',esc(ph)],[mi?'Theo các hóa đơn':'Theo hóa đơn',esc(retInvNos(x).join(', '))],x.note&&['Lý do',esc(x.note)],x.edited&&['Đã sửa lúc',fmtT(x.edited)]].filter(Boolean),
     cols:[['Mã hàng','left','18mm'],['Tên hàng'],['ĐVT','center','14mm'],['SL','right','16mm'],['Đơn giá','right','24mm'],['Thành tiền','right','28mm']],
-    rows:x.items.map(i=>{const l=ln(i,'price');return{c:[esc((prod(i.id)||{}).code||''),`<b>${esc(i.name)}</b>${i.note?'<br><small>'+esc(i.note)+'</small>':''}`,esc(l.u),String(l.q),money(l.pr),money(Math.round(i.qty*i.price))],k:[`${esc(i.name)}<br>${l.q} ${esc(l.u)} × ${money(l.pr)}`,money(Math.round(i.qty*i.price))]}}),
+    rows:x.items.map(i=>{const l=ln(i,'price');return{c:[esc((prod(i.id)||{}).code||''),`<b>${esc(i.name)}</b>${i.note?'<br><small>'+esc(i.note)+'</small>':''}${mi?'<br><small>Theo '+esc(i.inv||x.inv)+'</small>':''}`,esc(l.u),String(l.q),money(l.pr),money(Math.round(i.qty*i.price))],k:[`${esc(i.name)}${mi?' ('+esc(i.inv||x.inv)+')':''}<br>${l.q} ${esc(l.u)} × ${money(l.pr)}`,money(Math.round(i.qty*i.price))]}}),
     sums:[['Giá trị hàng trả',money(gt)],gt!==x.total&&['Điều chỉnh giảm giá / VAT',money(x.total-gt)],['TỔNG TIỀN HOÀN LẠI',money(x.total),1],x.cut&&['Trừ vào công nợ',money(x.cut)],x.cut&&['Hoàn lại cho khách',money(x.total-x.cut)]].filter(Boolean),
     words:x.total,sign:['Khách hàng','Thủ kho','Người lập phiếu'],foot:' '});
 }
@@ -2215,11 +2226,11 @@ function custForm(id){
 function custHist(){
   const c=db.customers.find(x=>x.id===histC);if(!c)return '';
   const L=db.invoices.filter(v=>v.cid===c.id),ok=L.filter(v=>!v.void),tot=ok.reduce((t,v)=>t+v.total,0),
-   rets=db.returns.filter(r=>ok.some(v=>v.no===r.inv)),rt=rets.reduce((t,r)=>t+r.total,0);
+   rets=db.returns.filter(r=>retParts(r).some(p=>ok.some(v=>v.no===p.inv))),rt=rets.reduce((t,r)=>t+retParts(r).filter(p=>ok.some(v=>v.no===p.inv)).reduce((u,p)=>u+(p.total||0),0),0);
   return `<div class="card" id="chist"><div class="tools" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Lịch sử mua hàng: ${esc(c.name)}</h2><span style="display:flex;gap:8px;flex:none"><button class="ghost" data-stm="${c.id}">In bảng kê</button><button class="ghost" data-histx>Đóng</button></span></div>
   <div class="hs"><div><small>Số đơn</small><b>${ok.length}</b></div><div><small>Tổng đã mua</small><b>${money(tot)}</b></div><div><small>Đã trả hàng</small><b>${money(rt)}</b></div><div><small>Công nợ</small><b class="${c.debt>0?'low':''}">${money(c.debt||0)}</b></div></div>
   <div class="ivl" style="margin-top:12px">${L.map(v=>`<div class="ic ${v.void?'void':''}"><div class="ih"><span><b class="ino">${v.no}</b> <span class="im">· ${fmtT(v.time)}</span></span><b class="itot">${money(v.total)}</b></div>${v.void||debtRem(v)>0||v.debtPaid>0?`<div class="itg">${v.void?'<span class="tag">Đã hủy</span>':''}${!v.void&&debtRem(v)>0?'<span class="tag dbt">Còn nợ '+money(debtRem(v))+'</span>':(!v.void&&v.debtPaid>0?'<span class="tag ok">Đã thu đủ nợ</span>':'')}</div>`:''}<div class="iit">${v.items.map(i=>{const q=ln(i,'price');return `<div><span>${esc(i.name+(i.note?' ['+i.note+']':''))}${i.ret?' <small class="low">(đã trả '+rd(i.ret/ri(i))+')</small>':''}</span><b>×${q.q}${q.u?' '+esc(q.u):''}</b></div>`}).join('')}</div><div class="iac"><button class="ghost" data-print="${v.no}">In</button>${v.void?'':`<button class="ghost" data-rgo="${v.no}">Trả hàng</button>`}</div></div>`).join('')||'<div class="empty" style="grid-column:1/-1">Khách này chưa có hóa đơn nào.</div>'}</div>
-  ${rets.length?`<h2 style="margin-top:16px">Phiếu trả hàng</h2><div class="ivl" style="margin-top:8px">${rets.map(r=>`<div class="ic"><div class="ih"><span><b class="ino">${r.no}</b> <span class="im">· ${fmtT(r.time)}</span></span><b class="itot">${money(r.total)}</b></div><div class="im">Hóa đơn gốc: ${r.inv}</div><div class="iit">${r.items.map(i=>`<div><span>${esc(i.name)}</span><b>×${ln(i,'price').q}${i.un?' '+esc(i.un):''}</b></div>`).join('')}</div></div>`).join('')}</div>`:''}</div>`;
+  ${rets.length?`<h2 style="margin-top:16px">Phiếu trả hàng</h2><div class="ivl" style="margin-top:8px">${rets.map(r=>`<div class="ic"><div class="ih"><span><b class="ino">${r.no}</b> <span class="im">· ${fmtT(r.time)}</span></span><b class="itot">${money(r.total)}</b></div><div class="im">Hóa đơn gốc: ${esc(retInvNos(r).join(', '))}</div><div class="iit">${r.items.map(i=>`<div><span>${esc(i.name)}</span><b>×${ln(i,'price').q}${i.un?' '+esc(i.un):''}</b></div>`).join('')}</div></div>`).join('')}</div>`:''}</div>`;
 }
 function delCust(id){
   const c=db.customers.find(x=>x.id===id);
@@ -2590,52 +2601,127 @@ function delImport(no){
 }
 
 /* ---------- Trả hàng ---------- */
+/* Một phiếu trả có thể gồm hàng của NHIỀU hóa đơn cùng một khách: r.parts=[{inv,total,cut}] là phần của từng hóa đơn,
+   mỗi dòng hàng trả có i.inv là hóa đơn gốc. Phiếu cũ (chỉ 1 hóa đơn, không có parts) tự được hiểu là 1 phần. */
+const retParts=r=>r.parts&&r.parts.length?r.parts:[{inv:r.inv,total:r.total||0,cut:r.cut||0}];
+const retInvNos=r=>retParts(r).map(p=>p.inv);
+const retAmt=(r,no)=>retParts(r).filter(p=>p.inv===no).reduce((t,p)=>t+(p.total||0),0);
+const retX=()=>retEdit?db.returns.find(z=>z.no===retEdit)||null:null;
+const retSel=()=>[retNo,...retMore].map(n=>db.invoices.find(x=>x.no===n&&!x.void)).filter(Boolean);
+const retRatio=v=>v.sub?(v.total-(v.fee||0))/v.sub:1;
+const retKey=(v,k)=>v.no+'|'+k;
+const retOld=(X,v,k)=>{if(!X)return 0;const i=v.items[k],it=X.items.find(z=>(z.inv||X.inv)===v.no&&(z.k!=null?z.k===k:z.id===i.id));return it?it.qty:0};
+const retMax=(X,v,k)=>{const i=v.items[k];return Math.max(0,rd(i.qty-((i.ret||0)-retOld(X,v,k))))};
+const resetRet=()=>{retNo='';retMore=[];retEdit=null;retTime='';retQ='';retQty={};retNote='';retAdd=false;retQa=''};
+/* các dòng đang nhập: [{v,k,q}] (q tính theo đơn vị gốc, đã giới hạn tối đa) */
+function retLines(){
+  const X=retX(),out=[];
+  retSel().forEach(v=>v.items.forEach((i,k)=>{const raw=+retQty[retKey(v,k)]||0;if(raw<=0)return;const q=Math.min(rd(raw*ri(i)),retMax(X,v,k));if(q>0)out.push({v,k,q})}));
+  return out;
+}
+/* tiền hoàn và dự kiến trừ nợ theo từng hóa đơn (cùng cách tính khi lưu) */
+function retCalc(L){
+  const X=retX(),sel=retSel(),P=[],c=db.customers.find(x=>x.id===(sel[0]||{}).cid);
+  let debt=c?(c.debt||0)+(X?retParts(X).reduce((t,p)=>t+(p.cut||0),0):0):0;
+  sel.forEach(v=>{
+    const ls=L.filter(l=>l.v===v);if(!ls.length)return;
+    const total=Math.round(ls.reduce((t,l)=>t+l.q*v.items[l.k].price,0)*retRatio(v)),oc=X?retParts(X).filter(p=>p.inv===v.no).reduce((t,p)=>t+(p.cut||0),0):0;
+    let cut=0;if(c&&debtRem(v)+oc>0){cut=Math.max(0,Math.min(total,debt,debtRem(v)+oc));debt-=cut}
+    P.push({inv:v.no,total,cut});
+  });
+  return P;
+}
+function retSumHtml(){
+  const P=retCalc(retLines()),total=P.reduce((t,p)=>t+p.total,0),cut=P.reduce((t,p)=>t+p.cut,0);
+  if(!P.length)return '<div class="row big"><span>Tổng tiền hoàn lại</span><span id="rtot">0đ</span></div><p class="im" style="margin:0">Nhập số lượng trả ở các hóa đơn phía trên để tính tiền hoàn.</p>';
+  return (P.length>1?P.map(p=>`<div class="rsr"><span>Từ ${esc(p.inv)}</span><b>${money(p.total)}</b></div>`).join(''):'')
+    +`<div class="row big"><span>Tổng tiền hoàn lại</span><span id="rtot">${money(total)}</span></div>`
+    +(cut>0?`<div class="rsr"><span>Trừ vào công nợ của khách</span><b>-${money(cut)}</b></div><div class="rsr"><span><b>Hoàn lại cho khách</b></span><b>${money(total-cut)}</b></div>`:'');
+}
+function retRefresh(){ /* cập nhật tiền từng dòng, từng hóa đơn và tổng mà không vẽ lại cả trang (giữ nguyên ô đang gõ) */
+  const X=retX();
+  retSel().forEach((v,vi)=>{
+    let t=0;
+    v.items.forEach((i,k)=>{const q=Math.min(rd((+retQty[retKey(v,k)]||0)*ri(i)),retMax(X,v,k)),el=$('#rr'+vi+'_'+k);if(el)el.textContent=q>0?money(Math.round(q*i.price*retRatio(v))):'—';if(q>0)t+=q*i.price});
+    const s=$('#rs'+vi);if(s)s.textContent=t?money(Math.round(t*retRatio(v))):'—';
+  });
+  const sm=$('#rsum');if(sm)sm.innerHTML=retSumHtml();
+}
+/* các hóa đơn khác của cùng khách còn hàng có thể trả */
+function retCands(f){
+  const sel=retSel(),v=sel[0];if(!v||!v.cid)return[];
+  const X=retX(),k=f?nz(retQa).trim():'';
+  return live().filter(x=>x.cid===v.cid&&!sel.includes(x)&&x.items.some((i,j)=>retMax(X,x,j)>0)&&(!k||nz(x.no+' '+x.items.map(i=>i.name).join(' ')).includes(k))).sort((a,b)=>b.time-a.time);
+}
 function retView(){
-  const v=db.invoices.find(x=>x.no===retNo&&!x.void),r=v&&v.sub?(v.total-(v.fee||0))/v.sub:1,X=retEdit?db.returns.find(z=>z.no===retEdit):null,oq=i=>{if(!X)return 0;const k=v.items.indexOf(i),it=X.items.find(z=>z.k!=null?z.k===k:z.id===i.id);return it?it.qty:0};
-  $('#main').innerHTML=`<div class="card"><h2>${X?'Sửa phiếu trả hàng '+X.no+' <button class="ghost" data-redcancel>Hủy sửa</button>':'Trả hàng'}</h2>${X||v?'':`<label>Tìm hóa đơn cần trả hàng <small>(gõ số HĐ, tên khách hoặc tên hàng đã mua)</small><input id="rsearch" value="${esc(retQ)}" placeholder="Ví dụ: HD0085, anh Quân, gạch 50x50" autocomplete="off"></label><div id="rpl" style="margin-top:10px"></div>`}
-  ${v?`<div class="rsel"><div><b>${v.no}</b> · ${esc(v.cname||'Khách lẻ')}<br><small>${fmtT(v.time)} · tổng ${money(v.total)}</small></div>${X?'':'<button class="ghost" data-rchg>Đổi hóa đơn</button>'}</div>`:''}
-  ${retNo&&!v?'<p class="low">Không tìm thấy hóa đơn này, hoặc hóa đơn đã bị hủy.</p>':''}
-  ${v?`<table><tr><th>Hàng hóa</th><th class="n">Đã mua</th><th class="n">Đã trả</th><th class="n">Trả lần này</th><th class="n">Tiền hoàn</th></tr>${v.items.map((i,k)=>`<tr><td>${esc(i.name)}${i.note?' <small>['+esc(i.note)+']</small>':''}<br><small>${money(Math.round(i.price*ri(i)))}/${esc(ru(i))}</small></td><td class="n">${rd(i.qty/ri(i))} ${esc(ru(i))}</td><td class="n">${rd(((i.ret||0)-oq(i))/ri(i))}</td><td class="n"><input class="rq pi" type="number" min="0" step="any" data-ri="${k}" value="${oq(i)?rd(oq(i)/ri(i)):''}" placeholder="0" ${rd(i.qty-((i.ret||0)-oq(i)))<=0?'disabled':''}></td><td class="n" id="rr${k}">${oq(i)?money(Math.round(oq(i)*i.price*r)):'—'}</td></tr>`).join('')}</table>
-  <label style="margin-top:12px;max-width:280px">Thời gian trả hàng${X?'':' <small>(để trống = bây giờ)</small>'}<input type="datetime-local" id="rtime" value="${esc(retTime)}" max="${toLocal(Date.now())}"></label>
-  <label style="margin-top:12px">Lý do / ghi chú<input id="rnote" value="${esc(X?X.note||'':'')}"></label>
-  <div class="row big"><span>Tổng tiền hoàn lại</span><span id="rtot">${X?money(X.total):'0đ'}</span></div>
-  <p><small>Tiền hoàn đã tính theo giảm giá${v.vat?' và VAT':''} của hóa đơn gốc. Nếu khách còn nợ hóa đơn này, phần hoàn sẽ ưu tiên trừ vào công nợ.</small></p>
-  <button class="pri" data-rsave>${X?'Lưu thay đổi phiếu':'Xác nhận trả hàng'}</button>`:''}</div>
-  <div class="card"><div class="tools" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">Lịch sử trả hàng (${db.returns.length})</h2>${paperSel()}</div><table><tr><th>Số phiếu</th><th>Thời gian</th><th>Hóa đơn gốc</th><th>Hàng trả</th><th class="n">Tiền hoàn</th><th></th></tr>${db.returns.map(x=>`<tr><td>${x.no}</td><td>${fmtT(x.time)}</td><td>${x.inv}<br><small>${esc(x.cname||'')}</small></td><td>${esc(x.items.map(i=>i.name+' ×'+ln(i,'price').q+(i.un?' '+i.un:'')).join(', '))}${x.note?'<br><small>'+esc(x.note)+'</small>':''}</td><td class="n">${money(x.total)}${x.cut?'<br><small>trừ nợ '+money(x.cut)+'</small>':''}${x.edited?'<br><small>đã sửa</small>':''}</td><td class="n act"><div class="acts"><button class="ghost" data-rprint="${x.no}">In</button><button class="ghost" data-redit="${x.no}">Sửa</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Chưa có phiếu trả hàng.</td></tr>'}</table></div>`;
+  const sel=retSel(),v=sel[0],X=retX(),multi=sel.length>1,cands=v&&v.cid?retCands(false):[];
+  const ds=t=>new Date(t).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'});
+  let body='';
+  if(!v){
+    body=`<label>Tìm hóa đơn cần trả hàng <small>(gõ số HĐ, tên khách hoặc tên hàng đã mua)</small><input id="rsearch" value="${esc(retQ)}" placeholder="Ví dụ: HD0085, anh Quân, gạch 50x50" autocomplete="off"></label><p class="im" style="margin:8px 0 0">Khách trả hàng của nhiều hóa đơn? Chọn một hóa đơn trước, rồi bấm “Thêm hóa đơn khác của khách này”.</p><div id="rpl" style="margin-top:10px"></div>${retNo?'<p class="low">Không tìm thấy hóa đơn này, hoặc hóa đơn đã bị hủy.</p>':''}`;
+  }else{
+    body=`<div class="rsel"><div><b>${esc(v.cname||'Khách lẻ')}</b><br><small>${multi?sel.length+' hóa đơn trong phiếu trả này':'Trả hàng theo hóa đơn '+esc(v.no)}</small></div>${X?'':'<button class="ghost" data-rchg>Chọn lại</button>'}</div>
+    <div class="rchips">${sel.map(x=>`<span class="rchip"><b>${esc(x.no)}</b><small>${ds(x.time)}</small>${multi?`<button class="x" data-rrem="${esc(x.no)}" title="Bỏ hóa đơn này khỏi phiếu" aria-label="Bỏ hóa đơn ${esc(x.no)}">×</button>`:''}</span>`).join('')}</div>
+    ${v.cid?(cands.length||retAdd?`<button class="ghost" data-raddt>${retAdd?'Đóng danh sách':'+ Thêm hóa đơn khác của '+esc(v.cname||'khách này')+' ('+cands.length+')'}</button>`:'<p class="im">Khách này không còn hóa đơn nào khác có hàng để trả.</p>'):'<p class="im">Hóa đơn khách lẻ (chưa gắn tên khách) chỉ trả theo từng hóa đơn.</p>'}
+    ${retAdd?`<div class="rpa"><input id="rqa" value="${esc(retQa)}" placeholder="Lọc theo số hóa đơn hoặc tên hàng" autocomplete="off"><div id="rpal" style="margin-top:8px"></div></div>`:''}
+    ${sel.map((x,vi)=>`<div class="rinv"><div class="rh"><span><b>${esc(x.no)}</b> · ${fmtT(x.time)}<br><small>Tổng hóa đơn ${money(x.total)}</small></span><span class="rb"><button class="ghost" data-rall="${esc(x.no)}">Trả hết</button><button class="ghost" data-rnone="${esc(x.no)}">Bỏ chọn</button></span></div>
+    <div style="overflow-x:auto"><table><tr><th>Hàng hóa</th><th class="n">Đã mua</th><th class="n">Đã trả</th><th class="n">Trả lần này</th><th class="n">Tiền hoàn</th></tr>${x.items.map((i,k)=>{const f=ri(i),key=retKey(x,k),mx=retMax(X,x,k),old=retOld(X,x,k);return `<tr><td>${esc(i.name)}${i.note?' <small>['+esc(i.note)+']</small>':''}<br><small>${money(Math.round(i.price*f))}/${esc(ru(i))}</small></td><td class="n">${rd(i.qty/f)} ${esc(ru(i))}</td><td class="n">${rd(((i.ret||0)-old)/f)}<br><small>còn ${rd(mx/f)}</small></td><td class="n"><input class="rq pi" type="number" min="0" step="any" data-rv="${esc(x.no)}" data-ri="${k}" value="${retQty[key]!=null?esc(retQty[key]):''}" placeholder="0" ${mx<=0?'disabled':''}></td><td class="n" id="rr${vi}_${k}">—</td></tr>`}).join('')}</table></div>
+    <div class="rsr" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>Hoàn từ ${esc(x.no)}</span><b id="rs${vi}">—</b></div></div>`).join('')}
+    <label style="margin-top:12px;max-width:280px">Thời gian trả hàng${X?'':' <small>(để trống = bây giờ)</small>'}<input type="datetime-local" id="rtime" value="${esc(retTime)}" max="${toLocal(Date.now())}"></label>
+    <label style="margin-top:12px">Lý do / ghi chú<input id="rnote" value="${esc(retNote)}"></label>
+    <div class="rsum" id="rsum">${retSumHtml()}</div>
+    <p><small>Tiền hoàn đã tính theo giảm giá${sel.some(x=>x.vat)?' và VAT':''} của từng hóa đơn gốc. Nếu khách còn nợ hóa đơn nào, phần hoàn của hóa đơn đó sẽ ưu tiên trừ vào công nợ.</small></p>
+    <button class="pri" data-rsave>${X?'Lưu thay đổi phiếu':'Xác nhận trả hàng'+(multi?' ('+sel.length+' hóa đơn)':'')}</button>`;
+  }
+  $('#main').innerHTML=`<div class="card"><h2>${X?'Sửa phiếu trả hàng '+X.no+' <button class="ghost" data-redcancel>Hủy sửa</button>':'Trả hàng'}</h2>${body}</div>
+  <div class="card"><div class="tools" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">Lịch sử trả hàng (${db.returns.length})</h2>${paperSel()}</div><table><tr><th>Số phiếu</th><th>Thời gian</th><th>Hóa đơn gốc</th><th>Hàng trả</th><th class="n">Tiền hoàn</th><th></th></tr>${db.returns.map(x=>`<tr><td>${x.no}</td><td>${fmtT(x.time)}</td><td>${esc(retInvNos(x).join(', '))}<br><small>${esc(x.cname||'')}</small></td><td>${esc(x.items.map(i=>i.name+' ×'+ln(i,'price').q+(i.un?' '+i.un:'')).join(', '))}${x.note?'<br><small>'+esc(x.note)+'</small>':''}</td><td class="n">${money(x.total)}${x.cut?'<br><small>trừ nợ '+money(x.cut)+'</small>':''}${x.edited?'<br><small>đã sửa</small>':''}</td><td class="n act"><div class="acts"><button class="ghost" data-rprint="${x.no}">In</button><button class="ghost" data-redit="${x.no}">Sửa</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Chưa có phiếu trả hàng.</td></tr>'}</table></div>`;
   if($('#rpl')){
     const draw=()=>{const k=nz(retQ).trim(),L=live().filter(x=>!k||nz(x.no+' '+(x.cname||'')+' '+x.items.map(i=>i.name).join(' ')).includes(k));
       $('#rpl').innerHTML=(L.slice(0,30).map(x=>`<button class="rp" data-rpick="${x.no}"><span class="r1"><span>${x.no} · ${esc(x.cname||'Khách lẻ')}</span><span>${money(x.total)}</span></span><span class="r2" style="display:block">${fmtT(x.time)}${x.items.some(i=>i.ret)?' · có trả hàng':''}</span><span class="r3">${esc(x.items.map(i=>i.name+' ×'+ln(i,'price').q+(i.un?' '+i.un:'')).join(', '))}</span></button>`).join('')||'<p class="empty">Không tìm thấy hóa đơn phù hợp.</p>')+(L.length>30?`<p><small>Còn ${L.length-30} hóa đơn nữa, gõ thêm để lọc.</small></p>`:'')};
     $('#rsearch').oninput=e=>{retQ=e.target.value;draw()};draw();
   }
+  const drawAdd=()=>{const el=$('#rpal');if(!el)return;const L=retCands(true);
+    el.innerHTML=(L.slice(0,30).map(x=>`<button class="rp" data-radd="${esc(x.no)}"><span class="r1"><span>${esc(x.no)} · ${fmtT(x.time)}</span><span>${money(x.total)}</span></span><span class="r3">${esc(x.items.map(i=>i.name+' ×'+ln(i,'price').q+(i.un?' '+i.un:'')).join(', '))}</span></button>`).join('')||'<p class="empty">Không có hóa đơn phù hợp.</p>')+(L.length>30?`<p><small>Còn ${L.length-30} hóa đơn nữa, gõ thêm để lọc.</small></p>`:'')};
+  if($('#rqa'))$('#rqa').oninput=e=>{retQa=e.target.value;drawAdd()};
+  drawAdd();
   if($('#rtime'))$('#rtime').onchange=e=>{retTime=e.target.value};
+  if($('#rnote'))$('#rnote').oninput=e=>{retNote=e.target.value};
   document.querySelectorAll('.rq').forEach(el=>el.oninput=()=>{
-    const i=v.items[+el.dataset.ri],f=ri(i),mx=rd((i.qty-((i.ret||0)-oq(i)))/f);let q=Math.max(0,+el.value||0);if(q>mx){q=mx;el.value=mx}
-    $('#rr'+el.dataset.ri).textContent=q?money(Math.round(q*f*i.price*r)):'—';
-    let t=0;document.querySelectorAll('.rq').forEach(x=>{const j=v.items[+x.dataset.ri];t+=Math.min(+x.value||0,rd((j.qty-((j.ret||0)-oq(j)))/ri(j)))*ri(j)*j.price});
-    $('#rtot').textContent=money(Math.round(t*r));
+    const x=db.invoices.find(z=>z.no===el.dataset.rv),k=+el.dataset.ri;if(!x)return;
+    const mx=rd(retMax(X,x,k)/ri(x.items[k]));let q=Math.max(0,+el.value||0);if(q>mx){q=mx;el.value=mx}
+    if(el.value==='')delete retQty[retKey(x,k)];else retQty[retKey(x,k)]=el.value;
+    retRefresh();
   });
+  retRefresh();
 }
 function saveRet(){
-  const v=db.invoices.find(x=>x.no===retNo&&!x.void);if(!v)return;
-  const X=retEdit?db.returns.find(z=>z.no===retEdit):null,oq=i=>{if(!X)return 0;const k=v.items.indexOf(i),it=X.items.find(z=>z.k!=null?z.k===k:z.id===i.id);return it?it.qty:0};
-  const r=v.sub?(v.total-(v.fee||0))/v.sub:1,L=[];
-  document.querySelectorAll('.rq').forEach(el=>{const k=+el.dataset.ri,i=v.items[k],q=Math.min(rd((+el.value||0)*ri(i)),rd(i.qty-((i.ret||0)-oq(i))));if(q>0)L.push([k,q])});
+  const sel=retSel();if(!sel.length)return;
+  const X=retX(),L=retLines();
   if(!L.length)return alert('Nhập số lượng trả cho ít nhất một sản phẩm.');
   const T=timeIn($('#rtime').value,X?X.time:Date.now());if(T.err)return alert(T.err);
-  if(T.t<v.time)return alert('Thời gian trả hàng không được trước thời gian lập hóa đơn ('+fmtT(v.time)+').');
-  if(X){ /* sửa phiếu: kiểm tra rồi hoàn bản cũ (tồn, số lượng đã trả, công nợ) */
-    for(const it of X.items){const p=prod(it.id),nq=L.filter(([k])=>v.items[k].id===it.id).reduce((t,[,q])=>t+q,0);if(p&&!db.allowNeg&&p.stock-it.qty+nq<0)return alert(`Không sửa được: sau khi trừ phiếu trả cũ, "${p.name}" sẽ bị âm tồn vì hàng trả đã được bán lại.`)}
-    X.items.forEach(it=>{const vi=it.k!=null?v.items[it.k]:v.items.find(z=>z.id===it.id),p=prod(it.id);if(vi)vi.ret=rd((vi.ret||0)-it.qty);if(p){p.stock=rd(p.stock-it.qty);mv(p,'Sửa phiếu trả (trừ bản cũ)',-it.qty,X.no,X.no,it.alloc?{alloc:it.alloc.map(([k,q])=>[k,-q])}:{})}});
-    const c0=db.customers.find(x=>x.id===v.cid);if(c0&&X.cut){c0.debt=(c0.debt||0)+X.cut;v.debtCut=Math.max(0,(v.debtCut||0)-X.cut)}
+  for(const v of sel)if(L.some(l=>l.v===v)&&T.t<v.time)return alert('Thời gian trả hàng không được trước thời gian lập hóa đơn '+v.no+' ('+fmtT(v.time)+').');
+  if(X){ /* sửa phiếu: kiểm tra rồi hoàn bản cũ (tồn, số lượng đã trả, công nợ) của TẤT CẢ hóa đơn trong phiếu */
+    const oldQ={},newQ={};
+    X.items.forEach(it=>{oldQ[it.id]=(oldQ[it.id]||0)+it.qty});
+    L.forEach(l=>{const id=l.v.items[l.k].id;newQ[id]=(newQ[id]||0)+l.q});
+    for(const id in oldQ){const p=prod(id);if(p&&!db.allowNeg&&rd(p.stock-oldQ[id]+(newQ[id]||0))<0)return alert(`Không sửa được: sau khi trừ phiếu trả cũ, "${p.name}" sẽ bị âm tồn vì hàng trả đã được bán lại.`)}
+    X.items.forEach(it=>{const iv=db.invoices.find(z=>z.no===(it.inv||X.inv)),vi=iv?(it.k!=null?iv.items[it.k]:iv.items.find(z=>z.id===it.id)):null,p=prod(it.id);if(vi)vi.ret=rd((vi.ret||0)-it.qty);if(p){p.stock=rd(p.stock-it.qty);mv(p,'Sửa phiếu trả (trừ bản cũ)',-it.qty,X.no,X.no,it.alloc?{alloc:it.alloc.map(([k,q])=>[k,-q])}:{})}});
+    retParts(X).forEach(pt=>{const iv=db.invoices.find(z=>z.no===pt.inv),c0=iv&&db.customers.find(x=>x.id===iv.cid);if(c0&&pt.cut){c0.debt=(c0.debt||0)+pt.cut;iv.debtCut=Math.max(0,(iv.debtCut||0)-pt.cut)}});
   }
   const no=X?X.no:'TH'+String(db.seqTH++).padStart(4,'0');
-  const items=L.map(([k,q])=>{const i=v.items[k],p=prod(i.id);let al;i.ret=rd((i.ret||0)+q);if(p){p.stock=rd(p.stock+q);mv(p,X?'Trả hàng (sau khi sửa phiếu)':'Trả hàng',q,no+' ('+v.no+')',no);al=db.moves[0].alloc}return{k,id:i.id,name:i.name,unit:i.unit,cat:i.cat,qty:q,price:i.price,cost:i.cost||0,alloc:al,...(i.note?{note:i.note}:{}),...(i.un&&i.uq>0?{un:i.un,uq:rd6(q/ri(i))}:{})}});
-  const total=Math.round(items.reduce((t,i)=>t+i.qty*i.price,0)*r),c=db.customers.find(x=>x.id===v.cid);let cut=0;
-  if(c&&debtRem(v)>0){cut=Math.max(0,Math.min(total,c.debt||0,debtRem(v)));c.debt-=cut;v.debtCut=(v.debtCut||0)+cut}
-  const rec={no,time:T.t,inv:v.no,cname:v.cname,items,total,cut,note:$('#rnote').value.trim()};
+  const items=L.map(({v,k,q})=>{const i=v.items[k],p=prod(i.id);let al;i.ret=rd((i.ret||0)+q);if(p){p.stock=rd(p.stock+q);mv(p,X?'Trả hàng (sau khi sửa phiếu)':'Trả hàng',q,no+' ('+v.no+')',no);al=db.moves[0].alloc}return{k,inv:v.no,id:i.id,name:i.name,unit:i.unit,cat:i.cat,qty:q,price:i.price,cost:i.cost||0,alloc:al,...(i.note?{note:i.note}:{}),...(i.un&&i.uq>0?{un:i.un,uq:rd6(q/ri(i))}:{})}});
+  const parts=[];
+  sel.forEach(v=>{
+    const its=items.filter(i=>i.inv===v.no);if(!its.length)return;
+    const total=Math.round(its.reduce((t,i)=>t+i.qty*i.price,0)*retRatio(v)),c=db.customers.find(x=>x.id===v.cid);let cut=0;
+    if(c&&debtRem(v)>0){cut=Math.max(0,Math.min(total,c.debt||0,debtRem(v)));c.debt-=cut;v.debtCut=(v.debtCut||0)+cut}
+    parts.push({inv:v.no,total,cut});
+  });
+  const total=parts.reduce((t,p)=>t+p.total,0),cut=parts.reduce((t,p)=>t+p.cut,0);
+  const rec={no,time:T.t,inv:parts[0].inv,cname:sel[0].cname,items,parts,total,cut,note:$('#rnote').value.trim()};
   if(X)Object.assign(X,rec,{edited:Date.now()});else db.returns.unshift(rec);
   db.returns.sort((a,b)=>b.time-a.time);
-  save();retNo='';retEdit=null;retTime='';retView();toast(`${X?'Đã lưu thay đổi':'Đã lưu'} ${no}, hoàn khách ${money(total-cut)}`);
+  save();resetRet();retView();toast(`${X?'Đã lưu thay đổi':'Đã lưu'} ${no}${parts.length>1?' ('+parts.length+' hóa đơn)':''}, hoàn khách ${money(total-cut)}`);
 }
 
 /* ---------- Chi phí ---------- */
@@ -2722,14 +2808,19 @@ function saveQC(){
   db.customers.push(c);O().cid=c.id;if(O().ship&&!O().addr)O().addr=c.addr;qcOpen=false;save();drawPanel();toast('Đã thêm khách hàng '+name);
 }
 /* ---------- Sửa phiếu nhập / phiếu trả ---------- */
-let retEdit=null,retTime='';
+let retEdit=null,retTime='',retMore=[],retQty={},retNote='',retAdd=false,retQa='';
 function editImport(no){
   const x=db.imports.find(z=>z.no===no);if(!x)return;
   if(x.void)return alert('Phiếu nhập này đã bị hủy nên không sửa được.');
   if(x.items.some(i=>!prod(i.id)))return alert('Phiếu này có sản phẩm đã bị xóa khỏi danh mục nên không sửa được.');
   imp={sid:x.sid,note:x.note||'',wid:x.wid,lid:x.lid,edit:no,time:toLocal(x.time),paid:x.debt?String(x.paid||0):'',fees:JSON.parse(JSON.stringify(x.fees||[])),disc:x.disc?(x.discT||String(x.disc)):'',feeAlloc:x.feeAlloc!==false,lines:x.items.map(i=>({id:i.id,qty:i.qty,cost:i.cost,u:(()=>{const q=prod(i.id);if(!i.un||!q)return 0;const k=urates(q).findIndex(z=>z.name===i.un);return k>0?k:0})()}))};impView();scrollTo(0,0);
 }
-function editRet(no){const x=db.returns.find(z=>z.no===no);if(!x)return;retNo=x.inv;retEdit=no;retTime=toLocal(x.time);retView();scrollTo(0,0)}
+function editRet(no){
+  const x=db.returns.find(z=>z.no===no);if(!x)return;
+  resetRet();const invs=retInvNos(x);retNo=invs[0];retMore=invs.slice(1);retEdit=no;retTime=toLocal(x.time);retNote=x.note||'';
+  x.items.forEach(it=>{const v=db.invoices.find(z=>z.no===(it.inv||x.inv));if(!v)return;const k=it.k!=null?it.k:v.items.findIndex(z=>z.id===it.id);if(k<0||!v.items[k])return;const key=retKey(v,k);retQty[key]=String(rd((+retQty[key]||0)+it.qty/ri(v.items[k])))});
+  retView();scrollTo(0,0);
+}
 /* ---------- Xóa toàn bộ dữ liệu ---------- */
 const blankDb=()=>({ver:5,shop:'Cửa hàng của tôi',seq:1,invoices:[],products:[],cats:[],attrs:[],customers:[],moves:[],suppliers:[],spays:[],imports:[],returns:[],expenses:[],staff:[],pays:[],counts:[],xfers:[],contractors:[],comms:[],seqHH:1});
 function resetAll(){
@@ -2890,7 +2981,7 @@ function gRenum(B,L,R){
   });
   if(Object.keys(map).length){
     L.moves.forEach(m=>{if(map[m.ref])m.ref=map[m.ref];if(m.note)m.note=m.note.replace(/[A-Za-z]{1,6}\d{4,}/g,s=>map[s]||s)});
-    L.returns.forEach(r=>{if(map[r.inv])r.inv=map[r.inv]});
+    L.returns.forEach(r=>{if(map[r.inv])r.inv=map[r.inv];(r.parts||[]).forEach(p=>{if(map[p.inv])p.inv=map[p.inv]});(r.items||[]).forEach(i=>{if(i.inv&&map[i.inv])i.inv=map[i.inv]})});
     L.comms.forEach(c=>{c.invs=(c.invs||[]).map(n=>map[n]||n)});
   }
   return map;
@@ -3297,7 +3388,7 @@ document.addEventListener('change',e=>{const t=e.target,s=cmS;if(!s||!t.closest|
 const STMTF='Xin chân thành cảm ơn Quý khách. Kính mong Quý khách kiểm tra và thanh toán số tiền còn thiếu.';
 const fdate=t=>new Date(t).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'});
 function stmtInfo(v){ /* đã trả = giá trị đơn (sau trừ hàng trả) - số còn thiếu */
-  const rem=debtRem(v),ret=db.returns.filter(r=>r.inv===v.no),retT=ret.reduce((t,r)=>t+(r.total||0),0),net=v.total-retT,paid=Math.max(0,Math.round(net-rem));
+  const rem=debtRem(v),ret=db.returns.filter(r=>retInvNos(r).includes(v.no)),retT=ret.reduce((t,r)=>t+retAmt(r,v.no),0),net=v.total-retT,paid=Math.max(0,Math.round(net-rem));
   return{v,rem,ret,retT,net,paid,st:rem>0?(paid>0?'part':'none'):'full'};
 }
 const stmtList=(cid,o)=>db.invoices.filter(v=>!v.void&&v.cid===cid&&(!o.from||v.time>=o.from)&&(!o.to||v.time<=o.to)).sort((a,b)=>a.time-b.time).map(stmtInfo).filter(x=>o.mode==='all'||x.rem>0);
@@ -3316,7 +3407,7 @@ function printStmt(cid,o){
       v.items.forEach(i=>{const l=ln(i,'price'),a=Math.round(i.qty*i.price);rows.push({c:[`<b>${esc(i.name)}</b>${i.note?'<br><small>'+esc(i.note)+'</small>':''}`,esc(l.u),String(l.q),money(l.pr),money(a)],k:[`${esc(i.name)}<br>${l.q} ${esc(l.u)} × ${money(l.pr)}`,money(a)]})});
       const T=[];
       if(v.sub&&(v.disc>0||v.fee>0||v.vat>0)){T.push(['Cộng tiền hàng',money(v.sub)]);if(v.disc>0)T.push(['Giảm giá','-'+money(v.disc)]);if(v.fee>0)T.push(['Phí giao hàng',money(v.fee)]);if(v.vat>0)T.push(['VAT',money(v.vat)])}
-      T.push(['Tổng hóa đơn',money(v.total)]);x.ret.forEach(r=>T.push(['Trả lại hàng '+esc(r.no),'-'+money(r.total)]));
+      T.push(['Tổng hóa đơn',money(v.total)]);x.ret.forEach(r=>T.push(['Trả lại hàng '+esc(r.no),'-'+money(retAmt(r,v.no))]));
       T.push(['Đã thanh toán',money(x.paid)]);if(x.rem>0)T.push(['<b>Còn thiếu</b>','<b>'+money(x.rem)+'</b>']);
       T.forEach(t=>rows.push({tt:t,k:t}));
     });
@@ -3400,7 +3491,7 @@ function lgEvents(){
   const addS=(sid,t,d)=>{S.push([t,d]);(bySid[sid||'']=bySid[sid||'']||[]).push([t,d])};
   db.invoices.forEach(v=>{if(!v.void&&v.debt>0)C.push([v.time,v.debt])});
   db.pays.forEach(p=>C.push([p.time,-p.amt]));
-  db.returns.forEach(r=>{if(ok.has(r.inv)&&r.cut>0)C.push([r.time,-r.cut])});
+  db.returns.forEach(r=>retParts(r).forEach(p=>{if(ok.has(p.inv)&&p.cut>0)C.push([r.time,-p.cut])}));
   db.imports.forEach(i=>{if(!i.void&&i.debt>0)addS(i.sid,i.time,i.debt)});
   db.spays.forEach(p=>addS(p.sid,p.time,-p.amt));
   db.suppliers.forEach(s=>{sd[s.id]=s.debt||0});
@@ -3413,7 +3504,7 @@ function lgAgg(L,ev,a,b){
   L.forEach(d=>{
     d.inv.forEach(v=>{if(v.void){A.voidN++;return}A.saleN++;A.saleT+=v.total;const rc=lgRec(v);if(v.method==='bank')A.recBank+=rc;else if(v.method==='card')A.recCard+=rc;else A.recCash+=rc;A.saleDebt+=v.debt||0});
     d.pay.forEach(p=>{if(p.method==='bank')A.payBank+=p.amt;else if(p.method==='card')A.payCard+=p.amt;else A.payCash+=p.amt});
-    d.ret.forEach(r=>{A.retT+=r.total;if(ev.ok.has(r.inv))A.retCut+=r.cut||0;A.retRef+=r.total-(r.cut||0)});
+    d.ret.forEach(r=>{A.retT+=r.total;retParts(r).forEach(p=>{if(ev.ok.has(p.inv))A.retCut+=p.cut||0});A.retRef+=r.total-(r.cut||0)});
     d.imp.forEach(i=>{if(i.void){A.voidN++;return}A.impN++;A.impT+=i.total;A.impFee+=lgFee(i);A.impPaid+=i.paid||0;A.impDebt+=i.debt||0});
     d.sp.forEach(p=>{A.spT+=p.amt});d.exp.forEach(e=>{A.expT+=e.amt})});
   A.pay=A.payCash+A.payBank+A.payCard;A.rec=A.recCash+A.recBank+A.recCard;A.thu=A.rec+A.pay;
@@ -3444,7 +3535,7 @@ function lgDaySale(d,o){
       {l:'Cộng thu nợ',v:[lgNm(T),'']})}
   if(d.ret.length){let T=0,Rf=0,Ct=0;
     h+=lgSh('C. KHÁCH TRẢ HÀNG')+lgTb([['Khách hàng — hàng trả lại'],['Giá trị hàng trả','28mm','n'],['Hoàn tiền','26mm','n'],['Trừ vào nợ','24mm','n']],
-      d.ret.map(r=>{const cut=r.cut||0;T+=r.total;Rf+=r.total-cut;Ct+=cut;return{c:[`<b>${esc(r.cname||'')}</b> <small>trả hàng của ${esc(r.inv)}</small>${o.det?lgItems(r.items,'price'):''}`,lgNm(r.total),lgNb(r.total-cut),lgNb(cut)]}}),
+      d.ret.map(r=>{const cut=r.cut||0;T+=r.total;Rf+=r.total-cut;Ct+=cut;return{c:[`<b>${esc(r.cname||'')}</b> <small>trả hàng của ${esc(retInvNos(r).join(', '))}</small>${o.det?lgItems(r.items,'price'):''}`,lgNm(r.total),lgNb(r.total-cut),lgNb(cut)]}}),
       {l:'Cộng trả hàng',v:[lgNm(T),lgNm(Rf),lgNm(Ct)]})}
   if(d.exp.length){let T=0;
     h+=lgSh('D. CHI PHÍ TRONG NGÀY')+lgTb([['Khoản chi'],['Số tiền','28mm','n']],
@@ -3648,7 +3739,7 @@ document.addEventListener('click',e=>{
   else if('iedcancel' in d){imp={sid:'',note:'',lines:[]};impView()}
   else if(d.rprint)printReturn(d.rprint);
   else if(d.redit)editRet(d.redit);
-  else if('redcancel' in d){retTime='';retEdit=null;retNo='';retView()}
+  else if('redcancel' in d){resetRet();retView()}
   else if('reset' in d)resetAll();
   else if('aadd' in d)addAttr();
   else if(d.aren)renAttr(d.aren);
@@ -3722,9 +3813,14 @@ document.addEventListener('click',e=>{
   else if('rptfull' in d)makeReport($('#rptp').value,false);
   else if(d.hist){histC=d.hist;custView();const h=$('#chist');if(h)h.scrollIntoView({behavior:'smooth',block:'start'})}
   else if('histx' in d){histC=null;custView()}
-  else if(d.rgo){retNo=d.rgo;retEdit=null;retTime='';histC=null;go('returns');scrollTo(0,0)}
-  else if(d.rpick){retNo=d.rpick;retEdit=null;retTime='';retQ='';retView();scrollTo(0,0)}
-  else if('rchg' in d){retNo='';retEdit=null;retTime='';retView()}
+  else if(d.rgo){resetRet();retNo=d.rgo;histC=null;go('returns');scrollTo(0,0)}
+  else if(d.rpick){resetRet();retNo=d.rpick;retView();scrollTo(0,0)}
+  else if('rchg' in d){resetRet();retView()}
+  else if(d.radd){const sel=retSel(),x=db.invoices.find(z=>z.no===d.radd&&!z.void);if(x&&sel[0]&&x.cid&&x.cid===sel[0].cid&&!retMore.includes(x.no)&&x.no!==retNo){retMore.push(x.no);retView()}}
+  else if(d.rrem){const n=d.rrem;if(retSel().length>1){if(n===retNo)retNo=retMore.shift();else retMore=retMore.filter(z=>z!==n);Object.keys(retQty).forEach(k=>{if(k.startsWith(n+'|'))delete retQty[k]});retView()}}
+  else if('raddt' in d){retAdd=!retAdd;retQa='';retView()}
+  else if(d.rall){const x=db.invoices.find(z=>z.no===d.rall),X=retX();if(x){x.items.forEach((i,k)=>{const mx=retMax(X,x,k);if(mx>0)retQty[retKey(x,k)]=String(rd(mx/ri(i)))});retView()}}
+  else if(d.rnone){Object.keys(retQty).forEach(k=>{if(k.startsWith(d.rnone+'|'))delete retQty[k]});retView()}
   else if(d.delc)delCust(d.delc);
   else if(d.paydebt)payDebt(d.paydebt);
   else if('csv' in d)csv();
