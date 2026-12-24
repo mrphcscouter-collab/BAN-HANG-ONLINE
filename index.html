@@ -654,6 +654,8 @@ nav button[data-tab=comm]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .rinv .rb{display:flex;gap:6px}.rinv .rb button{min-height:34px;padding:4px 14px;font-size:13px}
 .rsum{border:1px solid var(--ac);border-radius:12px;padding:12px;margin-top:14px;background:var(--acl,#f0f8f7)}
 .rsr{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+
+.rpbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.rpbar button{min-height:34px;padding:4px 14px;font-size:13px}
 </style>
 <input type="file" id="file" accept=".json" hidden>
 <input type="file" id="fcsv" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
@@ -2632,7 +2634,7 @@ const retRatio=v=>v.sub?(v.total-(v.fee||0))/v.sub:1;
 const retKey=(v,k)=>v.no+'|'+k;
 const retOld=(X,v,k)=>{if(!X)return 0;const i=v.items[k],it=X.items.find(z=>(z.inv||X.inv)===v.no&&(z.k!=null?z.k===k:z.id===i.id));return it?it.qty:0};
 const retMax=(X,v,k)=>{const i=v.items[k];return Math.max(0,rd(i.qty-((i.ret||0)-retOld(X,v,k))))};
-const resetRet=()=>{retNo='';retMore=[];retEdit=null;retTime='';retQ='';retQty={};retNote='';retAdd=false;retQa=''};
+const resetRet=()=>{retNo='';retMore=[];retEdit=null;retTime='';retQ='';retQty={};retNote='';retAdd=false;retQa='';retOpen=false;retPickN=10;retHistN=20};
 /* các dòng đang nhập: [{v,k,q}] (q tính theo đơn vị gốc, đã giới hạn tối đa) */
 function retLines(){
   const X=retX(),out=[];
@@ -2669,12 +2671,23 @@ function retCands(f){
   const X=retX(),k=f?nz(retQa).trim():'';
   return live().filter(x=>x.cid===v.cid&&!sel.includes(x)&&x.items.some((i,j)=>retMax(X,x,j)>0)&&(!k||nz(x.no+' '+x.items.map(i=>i.name).join(' ')).includes(k))).sort((a,b)=>b.time-a.time);
 }
+/* Danh sách hóa đơn để chọn: ẩn mặc định, chỉ hiện khi bấm vào ô tìm kiếm hoặc đang gõ chữ */
+function retDrawPick(){
+  const el=$('#rpl');if(!el)return;
+  if(!(retOpen||retQ.trim())){el.innerHTML='';return}
+  const k=nz(retQ).trim(),L=live().filter(x=>!k||nz(x.no+' '+(x.cname||'')+' '+x.items.map(i=>i.name).join(' ')).includes(k));
+  el.innerHTML=`<div class="rpbar"><span class="im">${L.length} hóa đơn${k?' phù hợp':' gần đây'}</span><button class="ghost" data-rclose>Đóng danh sách</button></div>`
+    +(L.slice(0,retPickN).map(x=>`<button class="rp" data-rpick="${x.no}"><span class="r1"><span>${x.no} · ${esc(x.cname||'Khách lẻ')}</span><span>${money(x.total)}</span></span><span class="r2" style="display:block">${fmtT(x.time)}${x.items.some(i=>i.ret)?' · có trả hàng':''}</span><span class="r3">${esc(x.items.map(i=>i.name+' ×'+ln(i,'price').q+(i.un?' '+i.un:'')).join(', '))}</span></button>`).join('')||'<p class="empty">Không tìm thấy hóa đơn phù hợp.</p>')
+    +(L.length>retPickN?`<button class="ghost" data-rpmore style="width:100%;margin-top:8px">Xem thêm (còn ${L.length-retPickN} hóa đơn)</button>`:'');
+}
+/* bấm ra ngoài ô tìm kiếm khi chưa gõ gì thì thu danh sách lại */
+document.addEventListener('click',e=>{if(!retOpen||!$('#rpl'))return;if(e.target.closest('#rsearch,#rpl'))return;if(!retQ.trim()){retOpen=false;retDrawPick()}});
 function retView(){
   const sel=retSel(),v=sel[0],X=retX(),multi=sel.length>1,cands=v&&v.cid?retCands(false):[];
   const ds=t=>new Date(t).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'});
   let body='';
   if(!v){
-    body=`<label>Tìm hóa đơn cần trả hàng <small>(gõ số HĐ, tên khách hoặc tên hàng đã mua)</small><input id="rsearch" value="${esc(retQ)}" placeholder="Ví dụ: HD0085, anh Quân, gạch 50x50" autocomplete="off"></label><p class="im" style="margin:8px 0 0">Khách trả hàng của nhiều hóa đơn? Chọn một hóa đơn trước, rồi bấm “Thêm hóa đơn khác của khách này”.</p><div id="rpl" style="margin-top:10px"></div>${retNo?'<p class="low">Không tìm thấy hóa đơn này, hoặc hóa đơn đã bị hủy.</p>':''}`;
+    body=`<label>Tìm hóa đơn cần trả hàng <small>(gõ số HĐ, tên khách hoặc tên hàng đã mua)</small><input id="rsearch" value="${esc(retQ)}" placeholder="Ví dụ: HD0085, anh Quân, gạch 50x50" autocomplete="off"></label><p class="im" style="margin:8px 0 0">Bấm vào ô tìm kiếm để chọn hóa đơn. Khách trả hàng của nhiều hóa đơn: chọn một hóa đơn trước, rồi bấm “Thêm hóa đơn khác của khách này”.</p><div id="rpl" style="margin-top:10px"></div>${retNo?'<p class="low">Không tìm thấy hóa đơn này, hoặc hóa đơn đã bị hủy.</p>':''}`;
   }else{
     body=`<div class="rsel"><div><b>${esc(v.cname||'Khách lẻ')}</b><br><small>${multi?sel.length+' hóa đơn trong phiếu trả này':'Trả hàng theo hóa đơn '+esc(v.no)}</small></div>${X?'':'<button class="ghost" data-rchg>Chọn lại</button>'}</div>
     <div class="rchips">${sel.map(x=>`<span class="rchip"><b>${esc(x.no)}</b><small>${ds(x.time)}</small>${multi?`<button class="x" data-rrem="${esc(x.no)}" title="Bỏ hóa đơn này khỏi phiếu" aria-label="Bỏ hóa đơn ${esc(x.no)}">×</button>`:''}</span>`).join('')}</div>
@@ -2690,11 +2703,12 @@ function retView(){
     <button class="pri" data-rsave>${X?'Lưu thay đổi phiếu':'Xác nhận trả hàng'+(multi?' ('+sel.length+' hóa đơn)':'')}</button>`;
   }
   $('#main').innerHTML=`<div class="card"><h2>${X?'Sửa phiếu trả hàng '+X.no+' <button class="ghost" data-redcancel>Hủy sửa</button>':'Trả hàng'}</h2>${body}</div>
-  <div class="card"><div class="tools" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">Lịch sử trả hàng (${db.returns.length})</h2>${paperSel()}</div><table><tr><th>Số phiếu</th><th>Thời gian</th><th>Hóa đơn gốc</th><th>Hàng trả</th><th class="n">Giá trị hàng trả</th><th></th></tr>${db.returns.map(x=>`<tr><td>${x.no}</td><td>${fmtT(x.time)}</td><td>${esc(retInvNos(x).join(', '))}<br><small>${esc(x.cname||'')}</small></td><td>${esc(x.items.map(i=>i.name+' ×'+ln(i,'price').q+(i.un?' '+i.un:'')).join(', '))}${x.note?'<br><small>'+esc(x.note)+'</small>':''}</td><td class="n">${money(x.total)}${x.cut?'<br><small>trừ nợ '+money(x.cut)+'</small>':''}<br><small>hoàn tiền mặt ${money(x.total-(x.cut||0))}</small>${x.edited?'<br><small>đã sửa</small>':''}</td><td class="n act"><div class="acts"><button class="ghost" data-rprint="${x.no}">In</button><button class="ghost" data-redit="${x.no}">Sửa</button><button class="ghost danger" data-rdel="${x.no}">Hủy</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Chưa có phiếu trả hàng.</td></tr>'}</table></div>`;
-  if($('#rpl')){
-    const draw=()=>{const k=nz(retQ).trim(),L=live().filter(x=>!k||nz(x.no+' '+(x.cname||'')+' '+x.items.map(i=>i.name).join(' ')).includes(k));
-      $('#rpl').innerHTML=(L.slice(0,30).map(x=>`<button class="rp" data-rpick="${x.no}"><span class="r1"><span>${x.no} · ${esc(x.cname||'Khách lẻ')}</span><span>${money(x.total)}</span></span><span class="r2" style="display:block">${fmtT(x.time)}${x.items.some(i=>i.ret)?' · có trả hàng':''}</span><span class="r3">${esc(x.items.map(i=>i.name+' ×'+ln(i,'price').q+(i.un?' '+i.un:'')).join(', '))}</span></button>`).join('')||'<p class="empty">Không tìm thấy hóa đơn phù hợp.</p>')+(L.length>30?`<p><small>Còn ${L.length-30} hóa đơn nữa, gõ thêm để lọc.</small></p>`:'')};
-    $('#rsearch').oninput=e=>{retQ=e.target.value;draw()};draw();
+  <div class="card"><div class="tools" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">Lịch sử trả hàng (${db.returns.length})</h2>${paperSel()}</div><table><tr><th>Số phiếu</th><th>Thời gian</th><th>Hóa đơn gốc</th><th>Hàng trả</th><th class="n">Giá trị hàng trả</th><th></th></tr>${db.returns.slice(0,retHistN).map(x=>`<tr><td>${x.no}</td><td>${fmtT(x.time)}</td><td>${esc(retInvNos(x).join(', '))}<br><small>${esc(x.cname||'')}</small></td><td>${esc(x.items.map(i=>i.name+' ×'+ln(i,'price').q+(i.un?' '+i.un:'')).join(', '))}${x.note?'<br><small>'+esc(x.note)+'</small>':''}</td><td class="n">${money(x.total)}${x.cut?'<br><small>trừ nợ '+money(x.cut)+'</small>':''}<br><small>hoàn tiền mặt ${money(x.total-(x.cut||0))}</small>${x.edited?'<br><small>đã sửa</small>':''}</td><td class="n act"><div class="acts"><button class="ghost" data-rprint="${x.no}">In</button><button class="ghost" data-redit="${x.no}">Sửa</button><button class="ghost danger" data-rdel="${x.no}">Hủy</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Chưa có phiếu trả hàng.</td></tr>'}</table>${db.returns.length>retHistN?`<p style="text-align:center;margin:12px 0 0"><button class="ghost" data-rhmore>Xem thêm ${Math.min(20,db.returns.length-retHistN)} phiếu (còn ${db.returns.length-retHistN})</button></p>`:''}</div>`;
+  if($('#rsearch')){
+    const inp=$('#rsearch');
+    inp.onfocus=()=>{if(!retOpen){retOpen=true;retDrawPick()}};
+    inp.oninput=e=>{retQ=e.target.value;retOpen=true;retPickN=10;retDrawPick()};
+    retDrawPick();
   }
   const drawAdd=()=>{const el=$('#rpal');if(!el)return;const L=retCands(true);
     el.innerHTML=(L.slice(0,30).map(x=>`<button class="rp" data-radd="${esc(x.no)}"><span class="r1"><span>${esc(x.no)} · ${fmtT(x.time)}</span><span>${money(x.total)}</span></span><span class="r3">${esc(x.items.map(i=>i.name+' ×'+ln(i,'price').q+(i.un?' '+i.un:'')).join(', '))}</span></button>`).join('')||'<p class="empty">Không có hóa đơn phù hợp.</p>')+(L.length>30?`<p><small>Còn ${L.length-30} hóa đơn nữa, gõ thêm để lọc.</small></p>`:'')};
@@ -2821,7 +2835,7 @@ function saveQC(){
   db.customers.push(c);O().cid=c.id;if(O().ship&&!O().addr)O().addr=c.addr;qcOpen=false;save();drawPanel();toast('Đã thêm khách hàng '+name);
 }
 /* ---------- Sửa phiếu nhập / phiếu trả ---------- */
-let retEdit=null,retTime='',retMore=[],retQty={},retNote='',retAdd=false,retQa='';
+let retEdit=null,retTime='',retMore=[],retQty={},retNote='',retAdd=false,retQa='',retOpen=false,retPickN=10,retHistN=20;
 function editImport(no){
   const x=db.imports.find(z=>z.no===no);if(!x)return;
   if(x.void)return alert('Phiếu nhập này đã bị hủy nên không sửa được.');
@@ -3859,6 +3873,9 @@ document.addEventListener('click',e=>{
   else if(d.rrem){const n=d.rrem;if(retSel().length>1){if(n===retNo)retNo=retMore.shift();else retMore=retMore.filter(z=>z!==n);Object.keys(retQty).forEach(k=>{if(k.startsWith(n+'|'))delete retQty[k]});retView()}}
   else if('raddt' in d){retAdd=!retAdd;retQa='';retView()}
   else if(d.rall){const x=db.invoices.find(z=>z.no===d.rall),X=retX();if(x){x.items.forEach((i,k)=>{const mx=retMax(X,x,k);if(mx>0)retQty[retKey(x,k)]=String(rd(mx/ri(i)))});retView()}}
+  else if('rclose' in d){retOpen=false;retQ='';retView()}
+  else if('rpmore' in d){retPickN+=20;retDrawPick()}
+  else if('rhmore' in d){retHistN+=20;retView()}
   else if(d.rnone){Object.keys(retQty).forEach(k=>{if(k.startsWith(d.rnone+'|'))delete retQty[k]});retView()}
   else if(d.delc)delCust(d.delc);
   else if(d.paydebt)payDebt(d.paydebt);
