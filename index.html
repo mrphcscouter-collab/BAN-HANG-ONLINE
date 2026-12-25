@@ -713,6 +713,7 @@ function norm(){
   })}
   if(!db.debtAllocS){db.debtAllocS=1;(db.suppliers||[]).forEach(sp=>rebalDebt(db.imports.filter(i=>i.sid===sp.id),sp.debt||0))}
   syncDebts(db); /* công nợ luôn khớp chứng từ */
+  syncCustNames(db); /* tên khách trên hóa đơn luôn khớp hồ sơ khách */
   db.products.forEach(p=>{p.status=p.status||'on';p.barcode=p.barcode||'';p.created=p.created||Date.now()});
   if((db.ver||0)<3){ /* v2 -> v3: mọi biến động có mã sản phẩm; tồn đầu kỳ để sổ kho cộng ra đúng tồn hiện tại */
     const by={},net={};db.products.forEach(p=>by[p.name]=p);
@@ -750,6 +751,18 @@ function syncDebts(o){
     (list||[]).forEach(x=>{if(!has[x.id])return;const t=Math.round((sum[x.id]||0)*100)/100;if(Math.abs((x.debt||0)-t)>0.005){x.debt=t;n++}});
   };
   fix(o.customers,o.invoices,'cid');fix(o.suppliers,o.imports,'sid');
+  return n;
+}
+/* Tên / số điện thoại / địa chỉ khách được chép vào từng hóa đơn lúc lập (và tên vào phiếu trả hàng, phiếu hoa hồng).
+   Hồ sơ khách mới là bản gốc: mỗi khi sửa khách, mở app hoặc nhận dữ liệu từ máy khác, các bản sao đó được cập nhật theo.
+   Hóa đơn khách lẻ (không gắn khách) giữ nguyên. Trả về số bản ghi được chỉnh. */
+function syncCustNames(o){
+  let n=0;const cm=new Map((o.customers||[]).map(c=>[c.id,c])),im=new Map();
+  (o.invoices||[]).forEach(v=>{im.set(v.no,v);const c=v.cid&&cm.get(v.cid);if(!c)return;const ph=c.phone||'',ad=c.addr||'';
+    if(v.cname!==c.name||(v.cphone||'')!==ph||(v.caddr||'')!==ad){v.cname=c.name;v.cphone=ph;v.caddr=ad;n++}});
+  (o.returns||[]).forEach(r=>{const v=im.get(retInvNos(r)[0]),c=v&&v.cid&&cm.get(v.cid);if(c&&r.cname!==c.name){r.cname=c.name;n++}});
+  const tm=new Map((o.contractors||[]).map(c=>[c.id,c]));
+  (o.comms||[]).forEach(x=>{const c=tm.get(x.cid);if(c&&x.cname!==c.name){x.cname=c.name;n++}});
   return n;
 }
 /* Hoàn lại số lượng bị trừ/cộng TRÙNG do lỗi gộp dữ liệu cũ (chủ cửa hàng đã xác nhận ngày 21/12/2026).
@@ -2217,7 +2230,7 @@ function custForm(id){
     if(!phone&&(!e||e.phone))return err('Nhập số điện thoại.');
     const dg=phone.replace(/\D/g,'');if(dg&&db.customers.some(c=>c.id!==(e&&e.id)&&(c.phone||'').replace(/\D/g,'')===dg))return err('Số điện thoại này đã có ở khách khác.');
     const d={name,phone,addr:q('#ca').value.trim(),note:q('#cno').value.trim()};
-    if(e)Object.assign(e,d);else db.customers.push({id:uid(),debt:0,...d});
+    if(e){Object.assign(e,d);syncCustNames(db)}else db.customers.push({id:uid(),debt:0,...d});
     close();save();custView();
   };
   q('#cok').onclick=doSave;
@@ -2979,8 +2992,15 @@ function gApply(d){
   back();requestAnimationFrame(back);setTimeout(back,120);
   if(fid){const el=document.getElementById(fid);if(el){try{el.focus({preventScroll:true});if(fs)el.setSelectionRange(fs[0],fs[1])}catch(e){}}}
 }
-async function gPullTo(id){
-  const m=await gMeta(id),d=await gDown(id);
+async function gPullTo(id,auto){
+  const seq0=gSeq,m=await gMeta(id),d=await gDown(id);
+  /* Trong lúc chờ mạng tải bản từ Drive, người dùng có thể vừa lưu một khoản chi / hóa đơn mới. Nếu cứ thay thế dữ liệu máy bằng bản tải về
+     thì thay đổi đó mất hẳn và không bao giờ lên Drive. Với lần kéo TỰ ĐỘNG: nếu có thay đổi mới thì GỘP chứ không ghi đè. */
+  if(auto&&(gSeq!==seq0||gDirtyF())){
+    const bs=idb?await idbGet('base').catch(()=>null):null;
+    if(bs&&bs.products){await gMergePush(id,bs);return}
+    throw new Error('Vừa có thay đổi mới trên máy trong lúc tải dữ liệu từ Drive. Dữ liệu trên máy được giữ nguyên, sẽ đồng bộ lại ở lần sau.');
+  }
   gApply(d);if(idb){await idbPut('base',db).catch(()=>{});await idbPut('pending',null).catch(()=>{})}LS('bh_gfid',id);LS('bh_gver',String(m.version));LS('bh_gdirty','0');gSeq++;
 }
 
@@ -3080,8 +3100,8 @@ async function gMergePush(id,base){
     const dev=LS('bh_gdev'),pd=idb?await idbGet('pending').catch(()=>null):null;
     if(pd&&pd.products&&dev&&rem._mk&&pd._mk&&rem._mk[dev]===pd._mk[dev])base=pd; /* chỉ khi lần đẩy trước đã tới Drive nhưng máy này chưa kịp ghi nhận (mất mạng giữa chừng) */
     const copy=o=>JSON.parse(JSON.stringify(o)),remC=copy(rem);
+    if(idb)await idbPut('premerge',db).catch(()=>{}); /* lưu bản dự phòng TRƯỚC, để từ lúc chụp dữ liệu đến lúc áp dụng kết quả gộp không còn lúc nào chờ */
     const M=gMerge(normObj(copy(base)),copy(db),rem);
-    if(idb)await idbPut('premerge',db).catch(()=>{});
     gApply(M);if(idb){await idbPut('base',remC).catch(()=>{});await idbPut('pending',null).catch(()=>{})}LS('bh_gver',String(m.version));gSeq++;LS('bh_gdirty','1');
     const m2=await gMeta(id);
     if(m2.version!==m.version){base=remC;continue} /* máy khác vừa đẩy thêm: gộp lại */
@@ -3112,6 +3132,7 @@ async function gSync(o={}){
     }else{
       const dirty=gDirtyF();
       let act=o.force||(meta.version===base?(dirty?'push':'none'):(dirty?'conflict':'pull'));
+      const autoPull=!o.force&&act==='pull';
       if(act==='conflict'){
         const bs=idb?await idbGet('base').catch(()=>null):null;
         if(bs&&bs.products){await gMergePush(id,bs);act='done'}
@@ -3121,7 +3142,7 @@ async function gSync(o={}){
         if(act==='pull')await dl('sao-luu-may-nay-'+stamp()+'.json',JSON.stringify(db),'application/json');
         else{const rem=await gDown(id);await dl('sao-luu-drive-'+stamp()+'.json',JSON.stringify(rem),'application/json')}
       }
-      if(act==='pull')await gPullTo(id);else if(act==='push')await gPush(id);
+      if(act==='pull')await gPullTo(id,autoPull);else if(act==='push')await gPush(id);
     }
     ok=true;gSet('ok','Đã đồng bộ lúc '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+'.');
     if(o.manual)toast('Đã đồng bộ với Google Drive');
@@ -3176,19 +3197,9 @@ function gBtn(){if(!gCid()||!gOn())return go('settings');gSync({interactive:true
 function syncCard(){
   const on=gOn();
   return `<div class="card"><h2>Đồng bộ Google Drive</h2>
-  <p><small>Dữ liệu được lưu thành file <b>${GFILE}</b> trong Google Drive của bạn và tự đồng bộ giữa các điện thoại (kiểm tra mỗi 30 giây, đẩy lên ngay sau mỗi thay đổi). Nếu hai máy cùng sửa khi chưa kịp đồng bộ, phần mềm tự gộp: cộng dồn tồn kho, công nợ, thêm đủ hóa đơn và phiếu của cả hai máy (số phiếu trùng sẽ được tự đổi số). Mất mạng vẫn bán hàng bình thường, có mạng lại sẽ tự đồng bộ. Phiên đăng nhập Google hết hạn sau khoảng 1 giờ; khi nút ☁ trên đầu trang chuyển đỏ, bấm vào để đăng nhập lại.</small></p>
   <label>OAuth Client ID<input id="gcid" value="${esc(gCid())}" placeholder="xxxxxxxx.apps.googleusercontent.com" ${on?'disabled':''} autocomplete="off"></label>
   <div class="tools">${on?'<button class="pri" data-gsync>Đồng bộ ngay</button><button class="ghost" data-gpull>Tải lại từ Drive</button><button class="ghost" data-gpush>Ghi đè Drive bằng dữ liệu máy này</button><button class="ghost danger" data-gdisc>Ngắt kết nối</button>':'<button class="pri" data-gconnect>Kết nối Google Drive</button>'}</div>
-  <p id="gstat"><b>Trạng thái:</b> ${esc(gStatusText())}</p>
-  <details><summary>Hướng dẫn tạo Client ID (làm một lần)</summary><ol style="line-height:1.6">
-   <li>Đưa phần mềm lên một địa chỉ <b>https</b> cố định (ví dụ GitHub Pages, Netlify, Cloudflare Pages). Mở bằng file trực tiếp trên máy sẽ không đăng nhập Google được.</li>
-   <li>Vào <b>console.cloud.google.com</b>, đăng nhập đúng tài khoản Google của bạn, tạo một Project mới.</li>
-   <li>Menu <b>APIs &amp; Services &gt; Library</b>, tìm và bật <b>Google Drive API</b>.</li>
-   <li>Vào <b>OAuth consent screen</b> (hoặc Google Auth Platform): chọn <b>External</b>, điền tên ứng dụng và email. Ở mục <b>Test users</b> thêm email Google của bạn (và của những người dùng chung).</li>
-   <li>Vào <b>Credentials &gt; Create credentials &gt; OAuth client ID</b>, loại <b>Web application</b>. Ở <b>Authorized JavaScript origins</b> điền địa chỉ web của phần mềm, chỉ gồm tên miền, không có đường dẫn phía sau (ví dụ <code>https://tencuahang.github.io</code>).</li>
-   <li>Sao chép <b>Client ID</b>, dán vào ô trên rồi bấm <b>Kết nối Google Drive</b>.</li>
-   <li>Trên các điện thoại khác: mở cùng địa chỉ web, dán cùng Client ID, đăng nhập cùng tài khoản Google. Máy sẽ hỏi lấy dữ liệu từ Drive về.</li></ol>
-   <small>Phần mềm chỉ được phép đọc và ghi file do chính nó tạo ra, không đụng tới các file khác trong Drive của bạn.</small></details></div>`;
+  <p id="gstat"><b>Trạng thái:</b> ${esc(gStatusText())}</p></div>`;
 }
 function gInit(){
   gLoadTok();gUI();
@@ -3250,7 +3261,7 @@ function cmCtForm(id,back){
     if(db.contractors.some(x=>x.id!==id&&nz(x.name)===nz(name))){q('#cte').textContent='Đã có nhà thầu tên này.';return}
     let c=old;if(c){c.name=name;c.phone=q('#ctp').value.trim();c.note=q('#ctg').value.trim()}
     else{c={id:uid(),name,phone:q('#ctp').value.trim(),note:q('#ctg').value.trim(),defs:{}};db.contractors.push(c)}
-    save();close();if(back)back(c.id);if(tab==='comm'&&!cmS)commView()};
+    syncCustNames(db);save();close();if(back)back(c.id);if(tab==='comm'&&!cmS)commView()};
   setTimeout(()=>q('#ctn').focus(),50);
 }
 function cmCtMgr(){
